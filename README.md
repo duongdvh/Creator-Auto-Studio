@@ -131,6 +131,10 @@ Không chạy smoke khi app thật đang mở cổng 8765. Kiểm tra [TEST_REPO
 | Phụ đề/render | Font hỗ trợ tiếng Việt, thử nền trơn 5 giây, xem Log |
 | Missed | Kiểm tra giờ máy và nguồn file rồi Requeue |
 
+## Tác giả
+
+[@hackato-duongdvh](https://github.com/hackato-duongdvh)
+
 ## Giấy phép và đóng góp
 
 [MIT License](LICENSE), copyright 2026 Creator Auto Studio Contributors. Chi phí BYOK và việc tuân thủ nền tảng thuộc người dùng. FFmpeg/FFprobe được nhúng dưới dạng chương trình GPL riêng biệt, kèm giấy phép và mã nguồn tương ứng trong release. Xem [THIRD_PARTY.md](THIRD_PARTY.md). Các dependency tuân theo giấy phép tương ứng. Xem [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md). Report bug dùng dữ liệu giả; không gửi secret lên Issues. Maintainer: [duongdvh](https://github.com/duongdvh).
