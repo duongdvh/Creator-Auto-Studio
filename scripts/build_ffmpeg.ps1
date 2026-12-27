@@ -102,6 +102,6 @@ foreach ($port in 'ffmpeg','x264','libass','freetype','fribidi','harfbuzz') {
 # Archive with tar/deflate rather than Compress-Archive (which omits dotfiles).
 # Native Windows tar.exe may crash on large source trees. Python supports PAX
 # long paths, dotfiles and gzip verification without depending on libarchive.
-python -c 'import sys,tarfile; src,dst=sys.argv[1:3]; f=tarfile.open(dst,"w:gz",format=tarfile.PAX_FORMAT,compresslevel=5); f.add(src,arcname="."); f.close(); f=tarfile.open(dst,"r:gz"); names=f.getnames(); f.close(); assert any(n.startswith("./sources/ffmpeg/") for n in names) and any(n.startswith("./sources/x264/") for n in names), "Missing source files"' "$source" "$dist/FFmpeg-corresponding-source.tar.gz"
+python -c 'import sys,tarfile; src,dst=sys.argv[1:3]; f=tarfile.open(dst,"w:gz",format=tarfile.PAX_FORMAT,compresslevel=5); f.add(src,arcname="."); f.close(); f=tarfile.open(dst,"r:gz"); names=f.getnames(); f.close(); assert any(n.lstrip("./").startswith("sources/ffmpeg/") for n in names) and any(n.lstrip("./").startswith("sources/x264/") for n in names), "Missing source files"' "$source" "$dist/FFmpeg-corresponding-source.tar.gz"
 if ($LASTEXITCODE -ne 0) { throw 'Source archive creation or verification failed' }
 Get-Item "$target/ffmpeg.exe", "$target/ffprobe.exe", "$dist/FFmpeg-corresponding-source.tar.gz"
