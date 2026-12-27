@@ -1,0 +1,4 @@
+-r requirements.txt
+playwright>=1.51,<2
+pip-audit>=2.8,<3
+

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Creator Auto Studio</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">CA</span><div><strong>Creator Auto Studio</strong><small>V1.1</small></div></div>
+      <nav aria-label="Navigation">
+        <button class="nav active" data-view="dashboard" data-i18n="dashboard"></button>
+        <button class="nav" data-view="studio" data-i18n="studio"></button>
+        <button class="nav" data-view="skills" data-i18n="skills"></button>
+        <button class="nav" data-view="schedule" data-i18n="schedule"></button>
+        <button class="nav" data-view="settings" data-i18n="settings"></button>
+        <button class="nav" data-view="logs" data-i18n="logs"></button>
+      </nav>
+      <div class="sidebar-footer"><span class="dot"></span><span data-i18n="local_only"></span><code>127.0.0.1:8765</code></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div><div class="eyebrow" data-i18n="workspace"></div><h1 id="pageTitle" data-i18n="dashboard"></h1></div><span id="serverClock" class="clock"></span></header>
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+      <section id="dashboard" class="view">
+        <div class="status-panel"><div><div class="eyebrow" data-i18n="system_status"></div><h2 data-i18n="system_ready"></h2><div class="row wrap"><span id="healthServer" class="pill good"></span><span id="healthFfmpeg" class="pill"></span><span id="healthVault" class="pill"></span></div></div><button class="primary" data-goto="studio" data-i18n="new_video"></button></div>
+        <div class="metrics">
+          <article><span data-i18n="jobs_total"></span><strong id="metricJobs">—</strong></article>
+          <article><span data-i18n="pending_today"></span><strong id="metricPending">—</strong></article>
+          <article><span data-i18n="ready_today"></span><strong id="metricReady">—</strong></article>
+          <article class="warning-metric"><span data-i18n="attention"></span><strong id="metricAttention">—</strong></article>
+        </div>
+        <div class="panel"><div class="panel-head"><h2 data-i18n="today_schedule"></h2><button data-goto="schedule" data-i18n="view_schedule"></button></div><div id="todayRows" class="table-scroll"></div></div>
+        <div class="panel"><h2 data-i18n="recent_jobs"></h2><div id="recentJobs" class="table-scroll"></div></div>
+      </section>
+      <section id="studio" class="view" hidden>
+        <div class="split">
+          <div class="panel">
+            <h2 data-i18n="idea_heading"></h2>
+            <label for="idea" data-i18n="idea"></label><textarea id="idea" maxlength="4000" rows="4" data-placeholder="idea_placeholder"></textarea>
+            <fieldset><legend data-i18n="select_skills"></legend><div id="jobSkills" class="choices"></div></fieldset>
+            <div class="row wrap"><button id="previewPrompt" data-i18n="preview"></button><button id="createDraft" class="primary" data-i18n="create_mock"></button></div>
+            <div class="hint" data-i18n="mock_note"></div>
+            <h3 data-i18n="prompt_heading"></h3><span id="tokens" class="pill" data-i18n="token_unknown"></span><pre id="promptText" class="preview" data-i18n="no_preview"></pre>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2 data-i18n="edit_render"></h2><span id="jobStatus" class="pill"></span></div>
+            <label for="jobSelect" data-i18n="select_job"></label><select id="jobSelect"></select>
+            <div id="jobEditor" hidden>
+              <p class="hint" id="usedSkills"></p>
+              <label for="scriptText" data-i18n="script"></label><textarea id="scriptText" rows="7" maxlength="12000"></textarea>
+              <label for="captionText" data-i18n="caption"></label><textarea id="captionText" rows="2" maxlength="2200"></textarea>
+              <label for="hashtagsText" data-i18n="hashtags"></label><input id="hashtagsText" maxlength="1000">
+              <h3 data-i18n="render_options"></h3>
+              <p class="hint" data-i18n="assets_note"></p>
+              <div class="form-grid">
+                <div><label for="visual" data-i18n="visual"></label><select id="visual"></select></div>
+                <div><label for="voice" data-i18n="voice"></label><select id="voice"></select></div>
+                <div><label for="music" data-i18n="music"></label><select id="music"></select></div>
+                <div><label for="duration" data-i18n="duration"></label><input id="duration" type="number" min="5" max="120" value="15"></div>
+                <div><label for="intro" data-i18n="intro"></label><select id="intro"></select></div>
+                <div><label for="outro" data-i18n="outro"></label><select id="outro"></select></div>
+                <div><label for="font" data-i18n="font"></label><select id="font"></select></div>
+                <div><label for="fontName" data-i18n="font_family"></label><input id="fontName" value="Arial" maxlength="60"></div>
+              </div>
+              <label class="check"><input id="border" type="checkbox"><span data-i18n="border"></span></label>
+              <div class="row wrap"><button id="saveJob" data-i18n="save"></button><button id="renderJob" class="primary" data-i18n="render"></button><button id="refreshAssets" data-i18n="refresh_assets"></button></div>
+              <div id="renderOutput" hidden class="output">
+                <video id="videoPreview" controls preload="metadata"></video>
+                <div class="row wrap"><a class="button primary" id="packLink" data-i18n="download_pack"></a><button data-goto="schedule" data-i18n="set_schedule"></button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="skills" class="view" hidden>
+        <div class="split skills-split"><div class="panel">
+          <div class="panel-head"><h2 data-i18n="skill_library"></h2><button id="newSkill" class="primary" data-i18n="new_skill"></button></div>
+          <div id="skillList" class="skill-list"></div>
+          <div class="row wrap"><button id="importSkill" data-i18n="import"></button><input type="file" id="skillFile" accept=".json,application/json" hidden></div>
+        </div><div class="panel">
+          <h2 data-i18n="skill_editor"></h2>
+          <label for="skillId" data-i18n="skill_id"></label><input id="skillId" maxlength="48" placeholder="my-skill">
+          <label for="skillTitle" data-i18n="skill_title"></label><input id="skillTitle" maxlength="100">
+          <label for="skillDescription" data-i18n="description"></label><input id="skillDescription" maxlength="300">
+          <label class="check"><input id="skillEnabled" type="checkbox" checked><span data-i18n="enabled"></span></label>
+          <label for="skillMarkdown">SKILL.md</label><textarea id="skillMarkdown" class="mono" rows="12" maxlength="24000"></textarea>
+          <div class="row wrap"><button id="saveSkill" class="primary" data-i18n="save"></button><button id="copySkill" data-i18n="duplicate"></button><button id="exportSkill" data-i18n="export"></button></div>
+          <div class="section-rule"></div><h3 data-i18n="test_skill"></h3><label for="testIdea" data-i18n="idea"></label><input id="testIdea" maxlength="4000" data-placeholder="test_placeholder">
+          <button id="testSkill" data-i18n="preview"></button><pre id="testResult" class="preview" data-i18n="no_preview"></pre>
+        </div></div>
+      </section>
+      <section id="schedule" class="view" hidden>
+        <div class="panel">
+          <h2 data-i18n="batch_heading"></h2><p class="hint" data-i18n="schedule_note"></p>
+          <label for="scheduleJob" data-i18n="rendered_job"></label><select id="scheduleJob"></select>
+          <div class="form-grid">
+            <div><label for="scheduleTime" data-i18n="shared_time"></label><input id="scheduleTime" type="datetime-local"></div>
+            <div><label for="jitter" data-i18n="jitter"></label><input id="jitter" type="number" value="15" min="0" max="15"></div>
+          </div>
+          <fieldset><legend data-i18n="platforms"></legend><div id="platformChoices" class="row wrap"></div></fieldset>
+          <button id="scheduleBatch" class="primary" data-i18n="create_batch"></button>
+        </div>
+        <div class="panel"><h2 data-i18n="schedule_queue"></h2><div class="hint" data-i18n="requeue_note"></div><div id="scheduleRows" class="table-scroll"></div></div>
+      </section>
+      <section id="settings" class="view" hidden>
+        <div class="split">
+          <div class="panel">
+            <h2 data-i18n="preferences"></h2>
+            <label for="language" data-i18n="language"></label><select id="language"><option value="vi">Tiếng Việt</option><option value="en">English</option></select>
+            <div class="form-grid"><div><label for="defaultTime" data-i18n="default_time"></label><input id="defaultTime" type="time"></div><div><label for="defaultJitter" data-i18n="jitter"></label><input id="defaultJitter" type="number" min="0" max="15"></div></div>
+            <label class="check"><input type="checkbox" id="openUpload"><span data-i18n="auto_open"></span></label>
+            <h3 data-i18n="channels"></h3><div id="channelSettings"></div>
+            <div class="row wrap"><button class="primary" id="saveSettings" data-i18n="save"></button><button id="exportPreset" data-i18n="export_preset"></button><button id="importPreset" data-i18n="import_preset"></button><input type="file" id="presetFile" accept=".json,application/json" hidden></div>
+            <p class="hint" data-i18n="preset_note"></p>
+          </div>
+          <div class="panel">
+            <h2 data-i18n="byok"></h2><p data-i18n="vault_note"></p>
+            <div id="vaultStatus" class="choices"></div>
+            <label for="provider" data-i18n="provider"></label><select id="provider"></select>
+            <label for="secretInput" data-i18n="secret"></label><input id="secretInput" type="password" maxlength="8192" autocomplete="off">
+            <div class="row wrap"><button id="saveSecret" class="primary" data-i18n="save_secret"></button><button id="deleteSecret" class="danger" data-i18n="delete_secret"></button></div>
+            <div class="section-rule"></div><h3 data-i18n="local_data"></h3><label data-i18n="data_folder"></label><code class="path" id="dataFolder"></code><label data-i18n="asset_folder"></label><code class="path" id="assetFolder"></code><p class="hint" data-i18n="asset_folder_note"></p>
+          </div>
+        </div>
+      </section>
+      <section id="logs" class="view" hidden>
+        <div class="panel"><div class="panel-head"><h2 data-i18n="activity"></h2><button id="refreshLogs" data-i18n="refresh"></button></div><p class="hint" data-i18n="log_note"></p><div id="logRows" class="table-scroll"></div></div>
+      </section>
+      <footer><span data-i18n="footer_note"></span></footer>
+    </main>
+  </div>
+</body>
+</html>
