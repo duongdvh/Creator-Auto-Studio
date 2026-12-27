@@ -34,10 +34,34 @@ jobs:
         run: |
           python -m pip install -r requirements-build.txt
           python -m pip check
+      - name: Restore pinned FFmpeg and corresponding source cache
+        id: ffmpeg-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            vendor/ffmpeg
+            dist/FFmpeg-corresponding-source.tar.gz
+          key: ffmpeg-win-x64-${{ hashFiles('scripts/build_ffmpeg.ps1', 'scripts/triplets/**', 'THIRD_PARTY.md') }}
       - name: Build FFmpeg from pinned source and collect notices
+        if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: ./scripts/build_ffmpeg.ps1
+      - name: Cache verified native build for future test reruns
+        if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            vendor/ffmpeg
+            dist/FFmpeg-corresponding-source.tar.gz
+          key: ${{ steps.ffmpeg-cache.outputs.cache-primary-key }}
+      - name: Verify native build and expose it to source tests
         shell: pwsh
         run: |
-          ./scripts/build_ffmpeg.ps1
+          & vendor/ffmpeg/ffmpeg.exe -version
+          & vendor/ffmpeg/ffprobe.exe -version
+          $filters = & vendor/ffmpeg/ffmpeg.exe -hide_banner -filters | Out-String
+          $encoders = & vendor/ffmpeg/ffmpeg.exe -hide_banner -encoders | Out-String
+          if ($filters -notmatch '\bsubtitles\b' -or $encoders -notmatch '\blibx264\b' -or !(Test-Path dist/FFmpeg-corresponding-source.tar.gz)) { throw 'Incomplete bundled distribution' }
           (Resolve-Path vendor/ffmpeg).Path | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
       - name: Source and frontend checks
         run: |
