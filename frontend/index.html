@@ -9,7 +9,7 @@
 <body>
   <div class="shell">
     <aside class="sidebar">
-      <div class="brand"><span class="brand-mark" aria-hidden="true">CA</span><div><strong>Creator Auto Studio</strong><small>V1.1</small></div></div>
+      <div class="brand"><span class="brand-mark" aria-hidden="true">CA</span><div><strong>Creator Auto Studio</strong><small>V1.2</small></div></div>
       <nav aria-label="Navigation">
         <button class="nav active" data-view="dashboard" data-i18n="dashboard"></button>
         <button class="nav" data-view="studio" data-i18n="studio"></button>
@@ -40,7 +40,11 @@
             <h2 data-i18n="idea_heading"></h2>
             <label for="idea" data-i18n="idea"></label><textarea id="idea" maxlength="4000" rows="4" data-placeholder="idea_placeholder"></textarea>
             <fieldset><legend data-i18n="select_skills"></legend><div id="jobSkills" class="choices"></div></fieldset>
-            <div class="row wrap"><button id="previewPrompt" data-i18n="preview"></button><button id="createDraft" class="primary" data-i18n="create_mock"></button></div>
+            <div class="form-grid">
+              <div><label for="aiProvider" data-i18n="ai_provider"></label><select id="aiProvider"><option value="mock" data-i18n="offline_mock"></option><option value="openai">OpenAI</option><option value="gemini">Gemini</option><option value="anthropic">Anthropic</option></select></div>
+              <div><label for="aiModel" data-i18n="model_id"></label><input id="aiModel" maxlength="100" disabled></div>
+            </div>
+            <div class="row wrap"><button id="previewPrompt" data-i18n="preview"></button><button id="createDraft" class="primary" data-i18n="create_draft"></button></div>
             <div class="hint" data-i18n="mock_note"></div>
             <h3 data-i18n="prompt_heading"></h3><span id="tokens" class="pill" data-i18n="token_unknown"></span><pre id="promptText" class="preview" data-i18n="no_preview"></pre>
           </div>
@@ -52,6 +56,14 @@
               <label for="scriptText" data-i18n="script"></label><textarea id="scriptText" rows="7" maxlength="12000"></textarea>
               <label for="captionText" data-i18n="caption"></label><textarea id="captionText" rows="2" maxlength="2200"></textarea>
               <label for="hashtagsText" data-i18n="hashtags"></label><input id="hashtagsText" maxlength="1000">
+              <h3 data-i18n="voice_tools"></h3>
+              <p class="hint" data-i18n="voice_tools_note"></p>
+              <div class="form-grid">
+                <div><label for="ttsModel" data-i18n="tts_model"></label><input id="ttsModel" value="gemini-3.8-flash-tts" maxlength="100"></div>
+                <div><label for="ttsVoice" data-i18n="tts_voice"></label><select id="ttsVoice"><option>Kore</option><option>Aoede</option><option>Puck</option><option>Charon</option><option>Zephyr</option></select></div>
+                <div><label for="asrModel" data-i18n="asr_model"></label><input id="asrModel" value="gpt-transcribe" maxlength="100"></div>
+              </div>
+              <div class="row wrap"><button id="makeVoice" data-i18n="make_voice"></button><button id="transcribeVoice" data-i18n="transcribe_voice"></button></div>
               <h3 data-i18n="render_options"></h3>
               <p class="hint" data-i18n="assets_note"></p>
               <div class="form-grid">
@@ -118,9 +130,13 @@
           <div class="panel">
             <h2 data-i18n="byok"></h2><p data-i18n="vault_note"></p>
             <div id="vaultStatus" class="choices"></div>
+            <h3 data-i18n="youtube_oauth"></h3><p class="hint" data-i18n="oauth_note"></p>
+            <button id="connectYoutube" data-i18n="connect_youtube"></button><input id="oauthFile" type="file" accept=".json,application/json" hidden>
             <label for="provider" data-i18n="provider"></label><select id="provider"></select>
             <label for="secretInput" data-i18n="secret"></label><input id="secretInput" type="password" maxlength="8192" autocomplete="off">
             <div class="row wrap"><button id="saveSecret" class="primary" data-i18n="save_secret"></button><button id="deleteSecret" class="danger" data-i18n="delete_secret"></button></div>
+            <div class="section-rule"></div><h3>FFmpeg</h3><p class="hint" data-i18n="ffmpeg_setup_note"></p>
+            <div class="row wrap"><button id="installFfmpeg" data-i18n="install_ffmpeg"></button><span id="ffmpegState" role="status"></span></div>
             <div class="section-rule"></div><h3 data-i18n="local_data"></h3><label data-i18n="data_folder"></label><code class="path" id="dataFolder"></code><label data-i18n="asset_folder"></label><code class="path" id="assetFolder"></code><p class="hint" data-i18n="asset_folder_note"></p>
           </div>
         </div>

@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title Creator Auto Studio V1.1
+title Creator Auto Studio V1.2
 if not exist ".venv\Scripts\python.exe" (
   where py >nul 2>&1
   if not errorlevel 1 (
@@ -12,13 +12,13 @@ if not exist ".venv\Scripts\python.exe" (
     python -m venv .venv || goto :failed
   )
 )
-".venv\Scripts\python.exe" -c "import flask, waitress" >nul 2>&1
+".venv\Scripts\python.exe" -c "import flask, waitress, requests" >nul 2>&1
 if errorlevel 1 (
   echo Installing required packages...
   ".venv\Scripts\python.exe" -m pip install -r requirements.txt || goto :failed
 )
 where ffmpeg >nul 2>&1
-if errorlevel 1 echo WARNING: FFmpeg not found. Other features work; rendering is disabled.
+if errorlevel 1 echo WARNING: FFmpeg not found. Install FFmpeg in Settings for rendering.
 ".venv\Scripts\python.exe" -m backend.app
 if errorlevel 1 goto :failed
 exit /b 0

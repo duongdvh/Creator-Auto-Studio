@@ -1,21 +1,16 @@
 # Changelog
 
-## V1.1 hardened skeleton — 2026-12-27
+## V1.2.0 — Windows portable & BYOK integrations
 
-### Added
-- Windows CI with Python unit/integration tests, DPAPI/FFmpeg checks, real Chromium smoke test and dependency audit.
-- Bilingual Vietnamese/English README; local start and developer/test instructions.
-- Security reporting guidance and Dependabot configuration.
+- Added real provider adapters for OpenAI, Gemini, Anthropic, Gemini speech generation and OpenAI transcription.
+- Added desktop YouTube OAuth PKCE/state with encrypted credentials and refresh; supported private resumable uploads.
+- Added authorized Facebook Page Reels and TikTok inbox draft upload/status. Account and content review required before every API upload; no unattended public publishing.
+- Persist remote references and uncertain outcomes; block duplicate/ambiguous retries, recover interrupted uploads.
+- Added portable PyInstaller Windows x64 build, first-use verified FFmpeg download, release checksums and EXE quick-start guide.
+- Added mocked API contracts, local OAuth callback test, existing Windows integration tests and source/EXE browser smoke. No live AI bills or actual social posts in CI.
 
-### Fixed
-- Unchanged edits no longer invalidate a completed render.
-- Scheduler detects empty/missing artifacts before scheduling and requeueing; active items take priority in the queue.
-- Job-lock status is calculated from the database rather than a capped list.
-- Browser refreshes retain unchanged select options; simultaneous job selection and API interactions are guarded.
-- Non-ASCII local request tokens fail safely; unknown settings are rejected; request size is bounded at Waitress.
-- ZIP publishing writes to a temporary path and replaces the final ZIP only after success.
-
-### Scope
-- AI text generation and social publishing API adapters remain clearly labeled mock/stub.
-- No production credentials, external publishing, or public network listener.
+## V1.1
+- Local-first Flask UI, skills, DPAPI vault, FFmpeg, i18n and scheduler skeleton.
+- Fixed render locking, missing artifact validation, scheduler recovery, frontend races and loopback checks.
+- Windows CI passed 12 tests and skipped one non-Windows-only case.
 

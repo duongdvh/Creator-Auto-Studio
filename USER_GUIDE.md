@@ -1,4 +1,6 @@
-# USER_GUIDE — Creator Auto Studio V1.1
+# USER_GUIDE — Creator Auto Studio V1.2
+
+**Chỉ muốn tải và chạy?** Xem [hướng dẫn nhanh bản EXE](QUICK_START_EXE.md). Không cần Python; cài FFmpeg một lần từ Cài đặt.
 
 > Hướng dẫn Windows dành cho người mới và nhóm 1–3 người. Phần mềm mã nguồn mở MIT, chạy local, không yêu cầu máy chủ trả phí. Bản skeleton không gọi AI thật và không tự đăng mạng xã hội (MXH).
 
@@ -17,7 +19,7 @@
 | Internet | Lần đầu cài Python/phụ thuộc, tải FFmpeg; khi tự vào trang MXH. Mock, SQLite, DPAPI và render không cần AI API |
 | Tài khoản MXH | Người sở hữu/quản lý được ủy quyền; bật MFA. Không nhập mật khẩu/cookie vào app |
 
-**Chi phí:** phần mềm không thu phí; máy/VPS, Internet, phần mềm bên thứ ba, API tính phí (nếu tích hợp sau) do bạn chi trả. Sử dụng mock và FFmpeg không gọi dịch vụ AI. Không có cam kết kiếm tiền, được duyệt kiếm tiền hoặc không bị hạn chế bởi nền tảng.
+**Chi phí:** phần mềm miễn phí, phí BYOK, tài sản, mạng/VPS do bạn chịu. Offline/render local không gọi AI thật. Không bảo đảm kiếm tiền hoặc không bị hạn chế.
 
 ### 1.2. Thành phần app
 
@@ -26,7 +28,7 @@
 - Windows DPAPI mã hóa khóa theo tài khoản Windows hiện tại.
 - FFmpeg thực hiện ghép asset, lời đọc, nhạc do bạn cung cấp, phụ đề, intro/outro và viền.
 - Giao diện Việt/Anh. File nhãn: `i18n/vi.json`, `i18n/en.json`.
-- **AI và adapter đăng MXH là mock/stub.** Đây không phải sản phẩm đã được nền tảng duyệt API.
+- **API thật có điều kiện**: yêu cầu credential, quyền app, xác nhận BYOK; chưa chứng nhận ứng dụng được duyệt.
 
 ## 2. Cài đặt và chạy lần đầu
 
@@ -116,7 +118,7 @@ Mở Cài đặt để xem đường dẫn thực tế. Mặc định:
 
 ### 3.1. BYOK là gì?
 
-BYOK = Bring Your Own Key. Bạn tự tạo tài khoản API và tự chịu phí theo giá/giới hạn của nhà cung cấp. Bản V1.1 không gửi dữ liệu ra AI, kể cả khi có khóa đã lưu. Nút **Tạo bản nháp (mock)** sinh ví dụ cục bộ để bạn tập sử dụng.
+BYOK = Bring Your Own Key. Tự tạo tài khoản API và chịu phí, offline miễn phí. API chỉ gửi khi xác nhận. Xem [API_INTEGRATION.md](API_INTEGRATION.md).
 
 ### 3.2. Tạo credential khi phát triển tích hợp thật
 
@@ -131,7 +133,7 @@ Dùng cổng chính thức của nhà cung cấp, không mua key rẻ không rõ
 | Facebook | [Meta for Developers](https://developers.facebook.com/) |
 | TikTok | [TikTok for Developers](https://developers.tiktok.com/) |
 
-Đối với MXH, dùng OAuth/ủy quyền chính thức có scope phù hợp, không lưu mật khẩu, session cookie, mã 2FA hay thông tin đăng nhập thu thập bằng trình duyệt. Bản này chưa thực hiện OAuth, refresh token, consent, kiểm tra quyền hoặc API upload. Bạn không cần key MXH để dùng quick-post kit.
+Đối với MXH, dùng OAuth và quyền chính thức. YouTube hỗ trợ Desktop OAuth/refresh; Facebook Page và TikTok cần token được cấp phép bên ngoài. Không dùng mật khẩu/cookie/2FA. Quick Kit không cần credential.
 
 ### 3.3. Lưu hoặc xóa khóa trong app
 
@@ -178,7 +180,7 @@ Ví dụ file skill chia sẻ (không chứa khóa):
 
 1. Studio tạo video → nhập ý tưởng: “Một chú mèo học cách lên lịch học” hoặc link/tên công cụ do bạn tự kiểm chứng. App không tự truy cập website trong link.
 2. Chọn 1–2 skill đang bật. Nhấn **Xem trước Prompt**; đọc toàn bộ và chỉnh ý tưởng/skill nếu cần. Số token ước lượng theo byte/4, không phải bộ tokenizer của nhà cung cấp và có thể sai nhiều với tiếng Việt.
-3. Nhấn **Tạo bản nháp (mock)**. Script, caption, hashtag mẫu xuất hiện. App lưu ID và nội dung snapshot skill đã dùng; sửa skill sau này không đổi lịch sử video.
+3. Chọn offline hoặc provider/model thật, nhấn **Tạo bản nháp**. AI thật cần xác nhận prompt và phí. App lưu snapshot skill.
 4. Biên tập kịch bản và caption cho phù hợp, kiểm chứng phát biểu, tránh nội dung sao chép. Tự ghi âm lời đọc (ví dụ WAV) bằng công cụ riêng nếu muốn có giọng.
 5. Cài đặt → sao chép đường dẫn thư mục assets vào File Explorer. Chép asset hợp pháp, dùng file ngắn và tên dễ đọc; mỗi file giới hạn 500 MB:
    - hình: PNG/JPG/JPEG/WebP; video: MP4/MOV/MKV;
@@ -190,7 +192,7 @@ Ví dụ file skill chia sẻ (không chứa khóa):
 9. Preview video; xem lại âm lượng, dấu tiếng Việt, phụ đề. Bản skeleton tạo timing phụ đề từ kịch bản theo độ dài, **không đồng bộ lời nói tự động**; đoạn quá dài có thể chỉ hiện phần đầu, nên viết script ngắn hoặc tăng duration.
 10. Tải **Gói đăng nhanh**: ZIP có video.mp4, captions.srt, script.txt, caption.txt, hashtags.txt, UPLOAD_LINKS.txt, README.txt. Kiểm tra đủ quyền với mọi asset trước khi chia sẻ/đăng.
 
-Không có AI tạo hoạt hình, ảnh, TTS, ASR hoặc video generative thật trong skeleton. Phần render sử dụng asset do bạn chọn; muốn tích hợp thêm AI, xem `backend/providers.py` và `API_INTEGRATION.md`.
+TTS Gemini và ASR OpenAI đã có trong Studio. TTS tạo giọng tổng hợp cần ghi rõ, ASR chép lời vào script; phụ đề vẫn timing ước tính. Hình/clip dùng asset có quyền; chưa hỗ trợ tạo animation/video bằng AI.
 
 
 ## 5. Quy trình hằng ngày — lịch 07:00 & Hybrid
@@ -206,19 +208,19 @@ Không có AI tạo hoạt hình, ảnh, TTS, ASR hoặc video generative thật
 | Sau đăng | Xác minh trong trang quản trị nền tảng rồi xác nhận thủ công trong app |
 
 1. Cài đặt → Giờ mặc định 07:00, jitter tối đa 15 phút. Có thể giảm về 0, chẳng hạn khi cần một giờ chính xác. Jitter là **điều phối khối lượng công việc**, không giúp vượt giới hạn hay đánh lừa hệ thống chống spam.
-2. Đặt tên gợi nhớ kênh YouTube/Facebook/TikTok (không phải kết nối tài khoản thật). Bản mặc định chọn Gói đăng nhanh. Nếu chọn API, app chỉ hiển thị API stub và chuyển sang Quick Kit khi đến giờ.
+2. Đặt nhãn gợi nhớ và chọn Quick Kit hoặc API. API cần xác minh tài khoản và xác nhận khi Ready: YouTube private, TikTok draft, Facebook Page có thể public.
 3. Lịch đăng → chọn video Đã render chưa có lô → chọn ngày và giờ 07:00 theo **giờ máy chủ Windows** → chọn các nền tảng → Tạo lịch.
 4. Mỗi nền tảng được cộng một số phút ngẫu nhiên 0–15 (hoặc theo mức bạn chọn), lưu cố định vào SQLite. Ví dụ 07:02, 07:07 và 07:14; kết quả thực tế khác nhau. Nếu phạm vi đủ rộng app dùng phút khác nhau; mức thấp có thể trùng. Không random lại khi restart.
 5. Khi tới giờ, app chuyển pending thành ready và hiển thị Gói đăng nhanh + link trang tải lên chính thức. Nếu bật **Tự mở trang tải lên** trong Cài đặt, server thử mở tab browser trên chính máy Windows đó; không tự gõ, tự click, đăng nhập hay submit. Nếu tab không mở được, dùng link trong Lịch đăng. Tùy nền tảng/link còn thay đổi hoặc yêu cầu login.
 6. Mở ZIP, xem đúng nền tảng/tài khoản, tự upload video, điền caption và hashtag phù hợp, thiết lập quyền riêng tư, khai báo quảng cáo/AI nếu cần, kiểm tra preview theo yêu cầu nền tảng.
-7. Sau khi đăng thành công và kiểm tra bài trên trang chính thức, nhấn **Xác nhận đã đăng** → chấp thuận. App ghi nhận tự xác nhận, không có ID bài đăng hoặc kiểm tra API thật.
+7. Đăng thủ công: kiểm tra bài rồi tự xác nhận. Dùng API: kiểm tra provider ID/status. Unknown cần đối soát trước mọi lần gửi khác.
 
 ### 5.2. Trạng thái lịch và xử lý lỗi
 
 | Trạng thái | Ý nghĩa | Phải làm gì |
 |---|---|---|
 | pending | Lịch đã lưu, chưa tới giờ | Giữ server chạy; kiểm tra giờ/ngày |
-| ready | Gói đăng nhanh tới giờ | Tự tải lên; nếu chọn API, stub chuyển sang gói nhanh |
+| ready | Đã đến giờ, chưa đăng | Quick Kit hoặc xem lại và gửi API |
 | missed | Server gián đoạn, quá giờ khi khởi động lại, hoặc thiếu file | Kiểm tra lại video và chọn giờ tương lai mới để Chuyển lại lịch |
 | posted | Người dùng tự xác nhận đã đăng | Kiểm tra bài ngoài nền tảng; không phải xác minh tự động |
 | cancelled | Hủy lịch | Không tự tiếp tục; nếu cần, tạo video job mới |
@@ -292,7 +294,7 @@ Tham khảo bảo mật: [Microsoft — DPAPI](https://learn.microsoft.com/en-us
 | Key lưu lỗi | Không phải Windows hoặc DPAPI profile lỗi | Dùng đúng Windows user; không vô hiệu hóa mã hóa; tạo key mới nếu chuyển máy |
 | Lịch không chuyển ready | Server tắt, giờ/múi giờ sai, chưa tới giờ | Giữ server chạy; xem giờ máy chủ; refresh; nếu missed thì requeue sau khi kiểm tra |
 | Link MXH không mở/đòi login | Browser khác, không có phiên hoặc nền tảng đổi đường dẫn | Mở trang chính thức bằng browser bạn quản lý qua thao tác thủ công; không lấy cookie từ trình duyệt |
-| API stub → Gói nhanh | Tính năng chưa triển khai | Đây là hành vi đúng V1.1. Xem API_INTEGRATION.md; đừng tìm cách giả lập endpoint/click |
+| API lỗi/Unknown | Thiếu quyền, quota hoặc mất kết nối | Kiểm tra nền tảng và token; không retry mù |
 | Nhật ký không có traceback | Chủ ý tránh ghi chi tiết nhạy cảm | Xem mã lỗi và tái hiện với dữ liệu giả; khi phát triển dùng môi trường test riêng để debug |
 
 Mở Nhật ký để xem các sự kiện (tạo nháp mock, skill, render, vault, lịch, lỗi). Không chụp màn hình có API key, không gửi database hoặc vault cho người hỗ trợ. Nếu cần báo lỗi hãy gửi phiên bản, bước tái hiện, mã lỗi và OS đã loại bỏ dữ liệu riêng.
@@ -326,7 +328,7 @@ Dùng máy test, tài sản tự tạo; không đăng công khai. Đánh dấu P
 | T07 | 2 | Thêm ảnh/clip, voice, nhạc tự có quyền, intro/outro/font/viền | Đúng video, kiểm tra nghe nhìn; no audio gốc của clip |
 | T08 | 2 | Render file không hợp lệ hoặc tạm bỏ FFmpeg khỏi PATH test | Lỗi rõ; không có trạng thái rendered giả |
 | T09 | 3 | Tạo lịch tương lai 3 nền tảng jitter 15 | 3 thời điểm trong phạm vi, không trùng job/platform |
-| T10 | 3 | Chọn API mode cho một nền tảng, chờ tới giờ | ready + thông báo stub; không tự post |
+| T10 | 3 | API mode, chờ Ready, hủy xác nhận | Ready, không tự upload; kiểm thử giả lập adapter |
 | T11 | 3 | Đợi pending thành ready; bật/tắt tự mở link | Link chính thức đúng; không auto-click/submit |
 | T12 | 3 | Dừng server, qua giờ đã đặt, chạy lại | missed, pending tương lai giữ nguyên; không tự gửi bài |
 | T13 | 3 | Requeue missed tương lai; hủy một lịch | Các trạng thái đúng; không tạo trùng |
@@ -338,4 +340,4 @@ Dùng máy test, tài sản tự tạo; không đăng công khai. Đánh dấu P
 | T19 | 3 | Tại ready, dùng bài thử riêng tư, tự xác nhận sau khi kiểm tra thật | posted là tự xác nhận, không có provider ID giả |
 | T20 | 2 | Chạy test.bat và kiểm tra skip/exit code | Suite pass; test FFmpeg và DPAPI không bị skip trên Windows đủ môi trường |
 
-**Kết quả tại thời điểm bàn giao:** các hạng mục kiểm thử Python/FFmpeg/DPAPI trên Windows cần chạy lại ở máy đã cài dependency. Mã Javascript được kiểm tra cú pháp bằng Node và cấu trúc file/JSON được kiểm tra riêng; xem TEST_REPORT.md để biết rõ phạm vi, không coi bản skeleton đã qua nghiệm thu production.
+**Kiểm thử:** xem TEST_REPORT.md và Windows CI; API thật chỉ nghiệm thu trên tài khoản/sandbox được cấp quyền. Không gửi bài thật trong CI.

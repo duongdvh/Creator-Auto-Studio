@@ -1,10 +1,10 @@
-"""Persistent schedules. No automated posting or account manipulation."""
+"""Persistent schedules; external uploads require review at the ready stage."""
 import random
 import threading
 import webbrowser
 from datetime import datetime
 from .config import PLATFORMS
-from .providers import publishing_adapter
+
 from .storage import utcnow
 from .video_pipeline import render_complete
 
@@ -52,12 +52,13 @@ class Scheduler:
         count = self.store.execute("UPDATE schedule SET state='missed',note='Máy chủ không chạy khi đến giờ.' WHERE state='pending' AND due<=?", (now,))
         if count:
             self.logger.event("schedule_missed", str(count), "WARN")
+        self.store.execute("UPDATE schedule SET state='unknown',note='Upload interrupted; reconcile in platform dashboard.' WHERE state='uploading'")
         self.store.execute("UPDATE jobs SET status='error' WHERE status='rendering'")
 
     def tick(self, now=None, allow_browser=True):
         now = utcnow() if now is None else now
         opened = []
-        fallbacks = []
+
         missed = 0
         with self.store.transaction() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -72,12 +73,10 @@ class Scheduler:
                 else:
                     state, note = "ready", "Gói đăng nhanh đã sẵn sàng; người dùng tự xác nhận đăng."
                     if row["mode"] == "api":
-                        note = publishing_adapter(row["platform"], row["job_id"])["note"]
-                        fallbacks.append(row["platform"])
+                        note = "API sẵn sàng. Kiểm tra tài khoản, xác nhận gửi hoặc dùng Gói đăng nhanh."
                     opened.append(row["platform"])
                 db.execute("UPDATE schedule SET state=?,note=? WHERE id=?", (state, note, row["id"]))
-        for platform in fallbacks:
-            self.logger.event("api_stub_fallback", platform, "WARN")
+
         if missed:
             self.logger.event("schedule_missed", str(missed), "WARN")
         if opened:

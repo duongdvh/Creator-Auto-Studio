@@ -1,64 +1,88 @@
-# API Integration — V1.1 skeleton
+# API integrations — V1.2
 
-## API hiện tại (local)
+## Phạm vi và trạng thái / Scope
 
-- `GET /api/bootstrap`: token sửa dữ liệu mỗi phiên server, ngôn ngữ, giờ server.
-- `GET /api/overview`, `GET /api/jobs`, `GET /api/jobs/<id>`: trạng thái local.
-- `GET/POST /api/skills`, `PUT /api/skills/<id>`: bundle metadata + Markdown; POST yêu cầu ID mới.
-- `POST /api/preview`: idea và mảng skills (1–2 ID), trả prompt, ước lượng token, snapshot skill.
-- `POST /api/jobs`: tạo mock draft, không network; `PUT /api/jobs/<id>`: lưu script/caption/hashtags.
-- `GET /api/assets`: chỉ danh sách asset hợp lệ trong data folder. Không có upload/path tự do.
-- `POST /api/jobs/<id>/render`: nhận duration, visual, voice, music, intro, outro, font, font_name, border; xử lý thread, status 202. GET video/pack phục vụ kết quả đã render.
-- `GET/POST /api/schedule`: danh sách/lô; POST gồm job_id, time (YYYY-MM-DDTHH:MM theo server), jitter_max 0–15, platforms.
-- `POST /api/schedule/<id>`: action requeue (chỉ missed, time tương lai), confirm (chỉ ready), cancel.
-- `GET/PUT /api/settings`, `GET/PUT /api/preset`: cài đặt; preset chỉ cho phép language, default_time, jitter_max.
-- `PUT/DELETE /api/vault/<name>`: lưu/xóa khóa; GET secret không tồn tại. Chỉ status presence.
-- `GET /api/logs`: log sự kiện và mã lỗi.
-
-Tất cả request thay đổi dùng JSON và header X-App-Token lấy từ bootstrap cùng origin. Server chỉ lắng nghe 127.0.0.1:8765.
-
-## MOCK — AI
-
-Vị trí: `backend/providers.py::draft(idea, skills)`; gọi từ `backend/app.py::create_job`. Nó trả chuỗi mẫu tiếng Việt (script, caption, hashtags). Không lấy key, không gửi link, không phát sinh phí.
-
-Để nối OpenAI/Gemini/Anthropic trong phiên bản sau:
-1. Tách adapter provider theo một interface nhỏ nhận prompt đã review, model, giới hạn token, timeout và lựa chọn user. Kiểm tra tài liệu chính thức của model/provider trước khi thêm SDK.
-2. User chọn provider, kiểm tra giá/chi phí, xác nhận gửi nội dung ra ngoài. Key chỉ lấy ở backend qua `Vault.get(provider)` ngay trước request HTTPS chính thức, không ghép vào prompt hoặc URL/query/log. Không cho model chạy shell, đọc vault hoặc tự đăng.
-3. Yêu cầu output JSON có schema script/caption/hashtags (và mảng scene nếu triển khai). Validate kiểu và giới hạn; từ chối nội dung không hợp lệ. Lưu snapshot, tính phí dựa trên usage trả về thực tế; không suy token ước lượng thành phí chính xác.
-4. Thêm TTS/ASR/ảnh/hoạt hình nếu thực sự cần, quyền tài sản, giới hạn request, consent riêng và UI nhập/kiểm chứng. Chỉ phát sinh khi user chủ động chạy; không call lúc mở app.
-5. Timeout/401/403/429/quota: báo lỗi sạch, giữ bản nháp, không tự luân phiên key. Không ghi raw response. Chỉ retry theo tài liệu sau khi biết request không bị tính/ghi trùng.
-
-**TTS/ASR:** chưa có. `video_pipeline.py` hỗ trợ audio local và timing SRT đơn giản, không phải forced alignment. Đừng gọi nó là AI voice.
-
-## STUB — Đăng đa nền tảng
-
-Vị trí: `backend/providers.py::publishing_adapter(platform, job)`. Hàm hiện trả supported=False và ghi chú chuyển gói nhanh. `backend/scheduler.py::tick` gọi stub với ID job khi channel mode=api. Dù có token vault, không có HTTP request, không trả ID bài giả.
-
-| Nền tảng | Điểm nối API chính thức | Điều kiện cần thiết |
+| Integration | Implementation | Required credential and action |
 |---|---|---|
-| YouTube | [videos.insert](https://developers.google.com/youtube/data/reference/rest/v3/videos/insert) | Google Cloud project, OAuth user scope upload, consent/quyền kênh, quota; kiểm tra giới hạn public/private và điều khoản API |
-| Facebook | [Meta developers](https://developers.facebook.com/), [Meta collection](https://www.postman.com/meta/facebook/documentation/r56bjfd/facebook-api) | App, Page hợp lệ, quyền quản lý Page và token được phép; upload/finish/status theo Graph API version được hỗ trợ; không giả định đăng profile cá nhân |
-| TikTok | [Content Posting API](https://developers.tiktok.com/docs/en/content-posting-api-overview) | App đã đăng ký/được duyệt đúng use case, user OAuth scopes; kiểm tra creator info, privacy, consent, audit và trạng thái; nếu không được phép dùng draft/manual phù hợp |
+| OpenAI text | Chat Completions JSON mode | Own API key, compatible model (default gpt-6-luna), user confirms prompt |
+| Gemini text | generateContent REST | Gemini API key, default gemini-3.8-flash |
+| Anthropic text | Messages REST | Claude API key, default claude-haiku-5-5 |
+| TTS | Gemini Interactions speech generation | Gemini API key, default gemini-3.8-flash-tts, preset voice, generated WAV |
+| ASR | OpenAI audio transcription | OpenAI API key, default gpt-transcribe, selected audio ≤25 MB |
+| YouTube | Desktop OAuth PKCE/state + refresh, resumable upload | User's Desktop client JSON or valid OAuth token; private video only, audience choice |
+| Facebook | Graph API v27.0 Page Reel start, upload, finish and status | Authorized Page token, deliberate PUBLIC post confirmation |
+| TikTok | Content Posting draft upload and status | Approved app access token, video.upload and user.info.basic, user finishes in inbox |
 
-Các nền tảng thay đổi policy, scope, quota và endpoint. Tài liệu trên là điểm bắt đầu, không bảo đảm app đủ điều kiện được duyệt. TikTok có hạn chế với Direct Post và use case; không thay bằng bot browser.
+Real HTTPS requests are implemented. They require an authorized account, provider access, quota, potentially billing, and network. CI mocks the provider responses and never uses real tokens, calls billed AI, posts publicly or claims provider approval.
 
-### Thiết kế phần nối thật trong bản tiếp theo
+## Thiết lập BYOK
 
-- Thêm OAuth authorization theo từng nền tảng, redirect URI phù hợp với local desktop app và quy tắc provider. PKCE/state khi được yêu cầu, không nhúng client secret bí mật vào bản phân phối; lưu access/refresh token mã hóa theo user và platform/channel, không đưa vào preset.
-- Tách consent, metadata, tài khoản đích, lựa chọn privacy ra khỏi event scheduler. Xem lại nội dung trước khi gửi. Chỉ bật publish feature flag khi kiểm thử và có cấp quyền chính thức.
-- Adapter trả state chuẩn: unsupported, awaiting_consent, uploading, processing, published, failed, unknown. Không đánh dấu published khi mới upload hoặc finish request; poll trạng thái chính thức trong quota. Nếu API mất kết nối sau khi upload, trạng thái unknown → đối soát thủ công; không gửi lại tự động.
-- Lưu provider post/video ID, idempotency key và dấu thời gian trong SQLite. Cần migration schema; trạng thái hiện tại chưa có id provider. Không lưu secret trong DB.
-- Scheduler không gọi network trong transaction giữ khóa SQLite; khi nối thật, claim job bằng transaction ngắn rồi xử lý outside, kiểm tra idempotency và lưu state. Nếu thiếu quyền thì fallback quick kit, không dùng API trái phép.
-- Đối với API dùng upload location, xác minh URL do provider trả về, HTTPS, giới hạn MIME/size, không fetch link user tùy ý. Xác thực response và không ghi nội dung raw.
+1. Tạo project/tài khoản API ở trang chính thức: [OpenAI API Keys](https://platform.openai.com/api-keys), [Google AI Studio](https://aistudio.google.com/apikey), [Anthropic Console](https://console.anthropic.com/).
+2. Xem giá/giới hạn và đặt ngân sách/cảnh báo ở nhà cung cấp. Gói ChatGPT/Claude không mặc nhiên cho quyền API. Cài đặt → chọn provider → nhập key → lưu. Kiểm tra có credential, không đồng nghĩa key còn hợp lệ.
+3. Studio → chọn provider/model hiện có trong project. Preview prompt rồi đồng ý gửi. App yêu cầu JSON script/caption/hashtags, kiểm tra độ dài trước khi lưu; timeout/permission/quota/malformed output không tạo bản nháp giả.
+4. TTS: soạn lời đọc tối đa 4.000 ký tự, chọn giọng Gemini, đồng ý sinh giọng, tệp WAV được lưu vào assets và tự chọn để render. Ghi rõ đây là giọng AI; kiểm tra thời lượng và quyền sử dụng. ASR: chọn file audio local hỗ trợ rồi bấm chép lời. Kết quả vào trường script, cần xem/sửa và lưu; chưa phải forced alignment.
 
-### Checklist sandbox/cấp quyền trước khi bật
+## OAuth YouTube (không cần backend public)
 
-- [ ] Review chính sách, terms, privacy policy, quota, quyền upload và điều kiện app review.
-- [ ] Thử OAuth consent, scope tối thiểu, token expire/revoke, không có plaintext key trong log/file/export.
-- [ ] Test đúng kênh và bài riêng tư/draft nếu provider cho phép; không post vào tài khoản người khác.
-- [ ] Test retry sau timeout/429/5xx, invalid token, upload thất bại, post status unknown; không duplicate/không đánh dấu thành công giả.
-- [ ] Chỉ post khi user có quyền và consent hợp lệ, lưu ID và trạng thái provider.
-- [ ] Test mọi đường dẫn quick kit và missed/pending khi API chưa được cấp quyền.
+- Trong [Google Cloud Console](https://console.cloud.google.com/), tạo project, bật YouTube Data API v3, cấu hình consent screen và test user/verification nếu yêu cầu.
+- Tạo OAuth client loại **Desktop app**, tải JSON về máy. Không commit/chia sẻ JSON. Ứng dụng không sử dụng client secret có sẵn của tác giả.
+- Cài đặt → Connect Google account → chọn JSON. Trình duyệt Google mở, xác minh project, account và quyền rồi cấp phép. Listener 127.0.0.1 trên cổng ngẫu nhiên chỉ hoạt động tối đa khoảng 3 phút, PKCE S256 + state; scope youtube.upload và youtube.readonly để kiểm tra kênh/trạng thái. Token và OAuth client được lưu DPAPI; refresh bằng token endpoint chính thức. Thu hồi quyền từ Google Account nếu không dùng.
+- Đặt API mode cho YouTube, tạo lịch, tới Ready chọn Review & send, xác minh account ID/title, xác định video dành cho trẻ em hay không. Upload private kèm title/caption; app không tự đổi public. Mở Studio để chỉnh privacy, kiểm tra processing, thông tin nội dung tài trợ, nội dung tổng hợp, quyền và yêu cầu khác.
+- Một token được cấp riêng có thể nhập vào mục YouTube BYOK, với cả scope upload/read. Nếu hết hạn hãy cấp lại.
 
-**Không thực hiện:** RPA/cookie bot, proxy/account rotation để vượt hạn chế, tự tương tác, fake engagement, scraping credential, giả mạo đăng thành công. Mọi nền tảng được đối xử theo điều khoản chính thức.
+## Facebook (Page Reels)
+
+- Tạo [Meta developer app](https://developers.facebook.com/), cấu hình quyền/quy trình App Review nếu cần. Chỉ dùng Page access token của chính Page được ủy quyền, có quyền tạo nội dung và đọc trạng thái (ví dụ pages_manage_posts/pages_read_engagement, tùy cấu hình).
+- Dùng công cụ Graph API Explorer hoặc quy trình OAuth chính thức của app đã được duyệt để lấy **Page** token phù hợp; không dùng token cá nhân, cookie hoặc mật khẩu. Đăng nhập/refresh Meta OAuth bên ngoài ứng dụng này; thay token khi hết hạn.
+- Nhập token Facebook ở Cài đặt, channel mode API, tạo lịch. Khi Ready, ứng dụng lấy Page ID/tên/category để kiểm tra đúng tài khoản đích. Bấm xác nhận chỉ khi muốn **đăng công khai**. Không dùng để thử nghiệm tùy tiện trên Page thật.
+- App dùng Graph v27.0 /me/video_reels (start, binary transfer, finish) và đọc /video-id?fields=status. Chỉ đánh dấu Posted khi API báo publishing complete và video ready. Meta có thể thay đổi giới hạn/tính năng; lỗi 401/403/429 phải dừng kiểm tra chính sách.
+
+## TikTok (bản nháp, không Direct Post)
+
+- Đăng ký app ở [TikTok for Developers](https://developers.tiktok.com/), thêm Content Posting API và yêu cầu quyền video.upload, user.info.basic; trải qua app review/sandbox theo điều kiện nền tảng. Thực hiện OAuth theo flow được TikTok phê duyệt bên ngoài phần mềm này, nhập access token chính thức còn hạn vào vault.
+- Chọn mode API, tạo lịch rồi bấm gửi, xác minh đúng creator. App init file upload, gửi file lên upload URL TikTok và lưu publish_id. Giới hạn 64 MB để dùng một chunk.
+- Check API status: SEND_TO_USER_INBOX chỉ là draft -> mở thông báo inbox TikTok, hoàn thiện caption, privacy, AI/brand disclosure và tự bấm post theo quy định. PUBLISH_COMPLETE mới đánh dấu đã đăng. Không có Direct Post tự động.
+
+## API safety & failure recovery
+
+- All external generation/upload/status/download actions require explicit consent. Scheduler only advances ready/missed; no unattended public publishing. Use manual Quick Kit if no credential or platform approval. A single external operation lock prevents concurrent billed requests and duplicate uploads. The account is verified again before claiming a ready schedule.
+- No cookies, password collection, proxy rotation, scraping, mass-account automation, fake engagement, custom outbound endpoint or automatic retry of writes. All provider endpoints are fixed HTTPS; redirects are disabled and returned upload URLs must be on the corresponding exact provider host. A provider reference is stored before transfer where available. Never log raw response, secrets or signed URLs.
+- On timeout, interruption or uncertain provider result, the row becomes unknown; it cannot be uploaded again. Check status only for a saved ID and the same account, otherwise reconcile in official dashboards. Do not create a replacement job without checking for duplicates.
+- A provider-reported failure is distinct from a user-confirmed manual post. YouTube private upload remains uploaded, not publicly posted. Status checks are user-triggered; no background network polling.
+- For credentials: delete local vault entry (not provider revocation), revoke in official account, rotate if leaked. No secret GET endpoint.
+
+## API contract (localhost only)
+
+Existing V1.1 API is preserved. Mutating requests require JSON, `X-App-Token` from GET /api/bootstrap, same origin.
+
+| Endpoint | Purpose |
+|---|---|
+| POST /api/jobs | idea, skills, optional provider ("mock" default), model, consent=true for API |
+| POST /api/voice | text, model, voice, consent; returns generated local asset filename |
+| POST /api/transcribe | file (asset basename), model, consent; returns text |
+| POST /api/oauth/youtube | client (Desktop Google credential JSON), consent; vault presence only |
+| POST /api/account/<platform> | consent; verifies authorized destination ID/name |
+| POST /api/schedule/<id>/upload | consent, account_id, made_for_kids (boolean for YouTube); claims ready API row |
+| POST /api/schedule/<id>/status | consent; checks remote ID with same account |
+| GET/POST /api/ffmpeg | availability/installation state; POST consent to install pinned Windows FFmpeg |
+
+## Official references (verified December 2026)
+
+- [OpenAI JSON mode](https://developers.openai.com/api/docs/guides/structured-outputs), [model catalog](https://developers.openai.com/api/docs/models), [ASR](https://developers.openai.com/api/docs/guides/speech-to-text).
+- [Gemini REST](https://ai.google.dev/api/generate-content), [speech generation](https://ai.google.dev/gemini-api/docs/speech-generation).
+- [Claude API versions](https://platform.claude.com/docs/en/api/versioning), [API keys](https://platform.claude.com/docs/en/manage-claude/api-keys), [model catalog](https://platform.claude.com/docs/en/models/overview).
+- [Google desktop OAuth](https://developers.google.com/identity/protocols/oauth2/native-app), [YouTube videos.insert](https://developers.google.com/youtube/data/reference/rest/v3/videos/insert), [resumable upload](https://developers.google.com/youtube/data/guides/using_resumable_upload_protocol).
+- [Meta official upload collection](https://www.postman.com/meta/facebook/http-request/23987686-d2ee92bf-976b-4208-b02f-acc51674b07e), [finish](https://www.postman.com/meta/facebook/http-request/23987686-0b79260c-96bd-49de-875b-6076213785fc).
+- [TikTok draft upload](https://developers.tiktok.com/docs/en/content-posting-api-reference-upload-video), [status](https://developers.tiktok.com/docs/en/content-posting-api-reference-get-video-status), [transfer](https://developers.tiktok.com/docs/en/content-posting-api-media-transfer-guide).
+- [FFmpeg downloads](https://ffmpeg.org/download.html), [Gyan FFmpeg 8.1.2 SHA-256 manifest](https://github.com/microsoft/winget-pkgs/blob/master/manifests/g/Gyan/FFmpeg/8.1.2/Gyan.FFmpeg.installer.yaml), [PyInstaller data paths](https://pyinstaller.org/en/stable/runtime-information.html).
+
+## Live acceptance checklist (user-owned sandbox; not CI)
+
+- [ ] Enable and confirm provider billing limits. Generate one harmless draft per enabled text provider; verify real invoice/usage.
+- [ ] Generate one short original narration and transcribe your own short recording.
+- [ ] Test OAuth consent/deny/expire/revoke with your own approved YouTube project; confirm destination; upload private test video.
+- [ ] Test Facebook in a permitted test Page only, validate permissions and processing. Never publish on a production Page without permission.
+- [ ] Test TikTok approved test creator, check draft inbox and complete manually only if intended.
+- [ ] Test interrupted network, revoked/expired token and duplicate action. Reconcile official dashboard.
+- [ ] On a clean Windows x64 PC, verify signed hash, EXE launch, FFmpeg first-run install, offline render and data persistence. No live accounts are provisioned by this repository.
 

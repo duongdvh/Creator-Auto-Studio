@@ -23,3 +23,10 @@ vault/
 test-results/
 playwright-report/
 .DS_Store
+
+build/
+dist/
+*.spec
+*.exe
+.edit.ps1
+

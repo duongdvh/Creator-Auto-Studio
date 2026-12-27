@@ -2,6 +2,8 @@
 "use strict";
 const $=id=>document.getElementById(id), platforms={youtube:"YouTube",facebook:"Facebook",tiktok:"TikTok"};
 const providers={openai:"OpenAI",gemini:"Google Gemini",anthropic:"Anthropic",...platforms};
+const modelDefaults={openai:"gpt-6-luna",gemini:"gemini-3.8-flash",anthropic:"claude-haiku-5-5"};
+const uploading=new Set();
 let dict={},token="",view="dashboard",overview=null,config=null,skills=[],activeJob=null,editingSkill=null,videoSrc="",offset=0,refreshing=null,jobLoad=0;
 const t=k=>dict[k]||k;
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
@@ -46,19 +48,45 @@ function rows(items,compact=false){
   return items.map(r=>{
     const a=el("div",undefined,"row wrap");
     if(r.state==="ready"){
+      if(!compact&&r.mode==="api"&&!uploading.has(r.id))a.append(btn(t("api_upload"),()=>sendApi(r),"primary"));
       a.append(link(t("download_pack"),"/api/jobs/"+r.job_id+"/pack"));
       if(config?.platforms[r.platform])a.append(link(t("upload_page"),config.platforms[r.platform],true));
       if(!compact)a.append(btn(t("confirm_posted"),async()=>{if(window.confirm(t("confirm_question"))){await api("/schedule/"+r.id,"POST",{action:"confirm"});await refresh();}}));
     }
     if(!compact&&r.state==="missed")a.append(btn(t("requeue"),async()=>{await api("/schedule/"+r.id,"POST",{action:"requeue",time:$("scheduleTime").value});await refresh();notice(t("saved"));}));
     if(!compact&&["pending","missed","ready"].includes(r.state))a.append(btn(t("cancel"),async()=>{if(window.confirm(t("cancel_question"))){await api("/schedule/"+r.id,"POST",{action:"cancel"});await refresh();}},"danger"));
-    return [date(r.due),r.idea,platforms[r.platform],t(r.mode),pill(r.state),r.note,a];
+    if(!compact&&r.provider_id&&["processing","uploaded","unknown"].includes(r.state))a.append(btn(t("check_status"),async()=>{if(!window.confirm(t("status_consent")))return;await api("/schedule/"+r.id+"/status","POST",{consent:true});await refresh();}));
+    if(["processing","uploaded","unknown","failed"].includes(r.state)&&config?.platforms[r.platform])a.append(link(t("upload_page"),config.platforms[r.platform],true));
+    return [date(r.due),r.idea,platforms[r.platform],t(r.mode),pill(r.state),r.note+(r.provider_id?" · ID: "+r.provider_id:""),a];
   });
+}
+async function sendApi(r){
+  if(uploading.has(r.id))return;
+  uploading.add(r.id);
+  try{
+    if(!window.confirm(t("account_consent")))return;
+    const account=await api("/account/"+r.platform,"POST",{consent:true});
+    const job=await api("/jobs/"+r.job_id);
+    const action=t("send_"+r.platform);
+    if(!window.confirm(action+"\n"+account.name+" ("+account.id+")\n\n"+job.idea+"\n"+job.caption+"\n"+job.hashtags+"\n\n"+t("rights_consent")))return;
+    let kids=false;
+    if(r.platform==="youtube"){
+      const selection=window.prompt(t("audience_question"),"");
+      if(selection!=="1"&&selection!=="2")return;
+      kids=selection==="1";
+    }
+    await api("/schedule/"+r.id+"/upload","POST",{consent:true,account_id:account.id,made_for_kids:kids});await refresh();notice(t("upload_result"));
+  }finally{uploading.delete(r.id);}
+}
+function aiChoice(){
+  const provider=$("aiProvider").value;
+  $("aiModel").disabled=provider==="mock";
+  $("aiModel").value=modelDefaults[provider]||"";
 }
 function jobStatus(job){
   activeJob=job;const status=$("jobStatus");status.textContent=t("state_"+job.status);status.className="pill "+job.status;
   const locked=job.status==="rendering"||!!job.is_scheduled;
-  $("saveJob").disabled=!!locked;$("renderJob").disabled=!!locked;
+  $("saveJob").disabled=!!locked;$("renderJob").disabled=!!locked;$("makeVoice").disabled=!!locked;$("transcribeVoice").disabled=!!locked;
   for(const id of ["scriptText","captionText","hashtagsText"])$(id).readOnly=!!locked;
   text("usedSkills",t("skill_history")+" "+job.skill_snapshot.map(s=>s.title).join(" · ")+(locked?" · "+t("locked"):""));
   $("renderOutput").hidden=job.status!=="rendered";
@@ -91,7 +119,7 @@ async function reloadOverview(){
     health("healthServer","server_online",true);health("healthFfmpeg",overview.ffmpeg?"ffmpeg_ok":"ffmpeg_missing",overview.ffmpeg);health("healthVault",overview.dpapi?"dpapi_ok":"dpapi_missing",overview.dpapi);
     const today=overview.schedule.filter(r=>date(r.due).slice(0,10)===overview.server_time.slice(0,10));
     text("metricJobs",overview.jobs.length);text("metricPending",today.filter(r=>r.state==="pending").length);text("metricReady",today.filter(r=>r.state==="ready").length);
-    text("metricAttention",overview.schedule.filter(r=>r.state==="missed").length+overview.jobs.filter(j=>j.status==="error").length);
+    text("metricAttention",overview.schedule.filter(r=>["missed","unknown","failed"].includes(r.state)).length+overview.jobs.filter(j=>j.status==="error").length);
     table("todayRows",heads,rows(today,true));table("scheduleRows",heads,rows(overview.schedule));
     table("recentJobs",["job","status","time","actions"],overview.jobs.slice(0,12).map(j=>[j.idea,pill(j.status),date(j.created),btn(t("open"),async()=>{await go("studio");$("jobSelect").value=j.id;await loadJob(j.id);})]));
     choices("jobSelect",[["",t("none")],...overview.jobs.map(j=>[j.id,j.idea+" · "+t("state_"+j.status)])]);
@@ -142,6 +170,7 @@ function defaults(force=false){
 }
 async function loadSettings(fill=false){
   config=await api("/settings");updateVault();text("dataFolder",config.data_folder);
+  await ffmpegStatus();
   choices("provider",config.secrets.map(n=>[n,providers[n]||n]));
   const p=$("platformChoices"),prior=selected("platformChoices"),initial=!p.childNodes.length;p.replaceChildren();
   for(const name of Object.keys(platforms))p.append(check(name,platforms[name]+" · "+t(config.settings.channels[name].mode),initial||prior.includes(name)));
@@ -158,6 +187,7 @@ async function loadSettings(fill=false){
   }
   defaults();
 }
+async function ffmpegStatus(){const r=await api("/ffmpeg");text("ffmpegState",t(r.available?"install_done":"install_"+r.state));$("installFfmpeg").disabled=r.available||r.state==="installing";}
 async function loadLogs(){const r=await api("/logs");table("logRows",["time","level","event","detail"],r.map(x=>[date(x.at),x.level,x.event,x.detail]));}
 function bind(id,fn){$(id).addEventListener("click",()=>run(async()=>{const button=$(id);if(button.dataset.busy)return;button.dataset.busy="1";try{await fn();}finally{delete button.dataset.busy;}}));}
 function wire(){
@@ -165,7 +195,13 @@ function wire(){
   document.querySelectorAll("[data-goto]").forEach(n=>n.addEventListener("click",()=>run(()=>go(n.dataset.goto))));
   $("jobSelect").addEventListener("change",()=>run(()=>loadJob($("jobSelect").value)));
   bind("previewPrompt",async()=>preview(await api("/preview","POST",draftPayload()),"promptText","tokens"));
-  bind("createDraft",async()=>{const p=draftPayload();preview(await api("/preview","POST",p),"promptText","tokens");const j=await api("/jobs","POST",p);await refresh();$("jobSelect").value=j.id;await loadJob(j.id);notice(t("created"));});
+  $("aiProvider").addEventListener("change",aiChoice);
+  bind("createDraft",async()=>{const p={...draftPayload(),provider:$("aiProvider").value,model:$("aiModel").value};preview(await api("/preview","POST",p),"promptText","tokens");if(p.provider!=="mock"&&!window.confirm(t("ai_consent")))return;p.consent=true;const j=await api("/jobs","POST",p);await refresh();$("jobSelect").value=j.id;await loadJob(j.id);notice(t("created"));});
+  bind("makeVoice",async()=>{if(!window.confirm(t("tts_consent")))return;const r=await api("/voice","POST",{consent:true,text:$("scriptText").value,model:$("ttsModel").value,voice:$("ttsVoice").value});await loadAssets();$("voice").value=r.file;notice(t("voice_created"));});
+  bind("transcribeVoice",async()=>{if(!window.confirm(t("asr_consent")))return;const job=activeJob?.id,r=await api("/transcribe","POST",{consent:true,file:$("voice").value,model:$("asrModel").value});if(activeJob?.id===job&&!$("scriptText").readOnly){$("scriptText").value=r.text;notice(t("transcript_ready"));}else notice(t("operation_failed"));});
+  bind("connectYoutube",()=>{if(window.confirm(t("oauth_consent")))$("oauthFile").click();});
+  $("oauthFile").addEventListener("change",()=>run(async()=>{const client=await readJSON($("oauthFile"));if(!client?.installed)throw Error(t("oauth_note"));notice(t("oauth_wait"));config.vault=await api("/oauth/youtube","POST",{client,consent:true});updateVault();notice(t("saved"));}));
+  bind("installFfmpeg",async()=>{if(!window.confirm(t("ffmpeg_confirm")))return;const r=await api("/ffmpeg","POST",{consent:true});text("ffmpegState",t("install_"+r.state));});
   bind("saveJob",async()=>{await saveJob();await refresh();notice(t("saved"));});
   bind("renderJob",async()=>{const j=await saveJob(),p={duration:Number($("duration").value),border:$("border").checked,font_name:$("fontName").value};for(const k of ["visual","voice","music","intro","outro","font"])p[k]=$(k).value;await api("/jobs/"+j.id+"/render","POST",p);if(activeJob?.id===j.id)jobStatus({...j,status:"rendering"});await refresh();notice(t("render_started"));});
   bind("refreshAssets",async()=>{await loadAssets();notice(t("saved"));});
@@ -192,6 +228,6 @@ function wire(){
 async function init(){
   const b=await api("/bootstrap");token=b.token;const r=await fetch("/i18n/"+b.language+".json");if(!r.ok)throw Error("Missing i18n dictionary");
   dict=await r.json();translate(b.language);clock(b.server_time);wire();await loadSkills();await loadAssets();await loadSettings(true);await refresh();defaults(true);
-  setInterval(()=>run(async()=>{await refresh(false);if(view==="logs")await loadLogs();}),5000);
+  setInterval(()=>run(async()=>{await refresh(false);if(view==="logs")await loadLogs();if(view==="settings")await ffmpegStatus();}),5000);
 }
 run(init);

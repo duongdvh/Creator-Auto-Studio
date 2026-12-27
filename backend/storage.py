@@ -35,6 +35,11 @@ class Store:
                 CREATE TABLE IF NOT EXISTS logs(id INTEGER PRIMARY KEY, at REAL NOT NULL,
                     level TEXT NOT NULL, event TEXT NOT NULL, detail TEXT NOT NULL);
             """)
+            # Migrate V1.1 in place; old schedule history remains intact.
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(schedule)")}
+            for name in ("provider_id", "account_id"):
+                if name not in columns:
+                    db.execute("ALTER TABLE schedule ADD COLUMN " + name + " TEXT NOT NULL DEFAULT ''")
             db.execute("INSERT OR IGNORE INTO settings VALUES(1,?)", (json.dumps(DEFAULTS),))
 
     @contextmanager
@@ -81,5 +86,5 @@ class Store:
     def schedule(self):
         return self.rows("""SELECT schedule.*, jobs.idea FROM schedule JOIN jobs
                           ON jobs.id=schedule.job_id
-                          ORDER BY CASE state WHEN 'ready' THEN 0 WHEN 'pending' THEN 1 WHEN 'missed' THEN 2 ELSE 3 END,
+                          ORDER BY CASE state WHEN 'ready' THEN 0 WHEN 'uploading' THEN 0 WHEN 'unknown' THEN 0 WHEN 'processing' THEN 1 WHEN 'pending' THEN 1 WHEN 'missed' THEN 2 ELSE 3 END,
                                    CASE WHEN state IN ('pending','ready','missed') THEN due ELSE -due END LIMIT 300""")

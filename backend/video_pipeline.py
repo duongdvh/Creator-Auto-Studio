@@ -6,6 +6,7 @@ import textwrap
 import zipfile
 from pathlib import Path
 from .config import PLATFORMS
+from .ffmpeg_setup import ffmpeg_path
 
 VISUAL = {".png", ".jpg", ".jpeg", ".webp", ".mp4", ".mov", ".mkv"}
 AUDIO = {".wav", ".mp3", ".m4a", ".aac", ".flac", ".ogg"}
@@ -84,7 +85,7 @@ def render_complete(root, job_id):
 
 
 def render(root, job, opts):
-    ffmpeg = shutil.which("ffmpeg")
+    ffmpeg = ffmpeg_path(root)
     if not ffmpeg:
         raise RenderError("ffmpeg_missing")
     folder = root / "renders" / job["id"]

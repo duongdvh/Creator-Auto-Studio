@@ -21,6 +21,8 @@ from .logger import Logger
 from .vault import Vault, VaultError
 from .skills_engine import Skills
 from .providers import draft
+from . import remote, oauth, publishing, ffmpeg_setup
+from .video_pipeline import asset, AUDIO
 from .scheduler import Scheduler
 from .video_pipeline import available_assets, options, render, render_complete, RenderError
 
@@ -38,6 +40,9 @@ def create_app(data_dir=None, templates=None):
     app.extensions["studio"] = {"store": store, "scheduler": scheduler, "logger": logger, "vault": vault}
     csrf = secrets.token_urlsafe(32)
     render_lock = threading.Lock()
+    remote_lock = threading.Lock()
+    install_lock = threading.Lock()
+    install_state = {"state": "idle"}
     allowed_hosts = {f"{HOST}:{PORT}", f"localhost:{PORT}"}
     allowed_origins = {"http://" + host for host in allowed_hosts}
 
@@ -99,6 +104,11 @@ def create_app(data_dir=None, templates=None):
     def invalid(err):
         return failure(str(err), 422)
 
+    @app.errorhandler(remote.RemoteError)
+    def provider_failure(err):
+        logger.event("provider_error", "See provider permissions and quota", "WARN")
+        return failure(str(err), 502)
+
     @app.errorhandler(VaultError)
     def vault_failure(_):
         logger.event("vault_error", "DPAPI unavailable or credential unreadable", "ERROR")
@@ -132,7 +142,7 @@ def create_app(data_dir=None, templates=None):
 
     @app.get("/api/overview")
     def overview():
-        return jsonify(server_time=server_time(), ffmpeg=bool(shutil.which("ffmpeg")),
+        return jsonify(server_time=server_time(), ffmpeg=bool(ffmpeg_setup.ffmpeg_path(store.root)),
                        dpapi=os.name == "nt", jobs=store.jobs(), schedule=store.schedule())
 
     @app.get("/api/skills")
@@ -165,13 +175,24 @@ def create_app(data_dir=None, templates=None):
         p = body()
         idea = p.get("idea")
         result = skills.preview(idea, p.get("skills"))
-        sample = draft(idea, result["skills"])
+        provider = p.get("provider", "mock")
+        if provider == "mock":
+            sample = draft(idea, result["skills"])
+        else:
+            if p.get("consent") is not True:
+                raise ValueError("Explicit consent required before any paid AI request.")
+            if not remote_lock.acquire(blocking=False):
+                return failure("Another external request is running", 409)
+            try:
+                sample = remote.generate(vault, provider, p.get("model"), result["prompt"])
+            finally:
+                remote_lock.release()
         job_id = uuid.uuid4().hex
         store.execute("INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?,?)",
                       (job_id, idea.strip(), json.dumps(result["skills"], ensure_ascii=False),
                        result["prompt"], sample["script"], sample["caption"], sample["hashtags"],
                        "draft", utcnow()))
-        logger.event("ai_draft_mock", job_id)
+        logger.event("ai_draft_" + provider, job_id)
         return jsonify(store.job(job_id)), 201
 
     @app.get("/api/jobs/<job_id>")
@@ -193,6 +214,68 @@ def create_app(data_dir=None, templates=None):
         logger.event("job_updated", job_id)
         return jsonify(store.job(job_id))
 
+    @app.post("/api/voice")
+    def create_voice():
+        p = body()
+        if p.get("consent") is not True:
+            raise ValueError("Explicit consent required to synthesize narration.")
+        script = string(p.get("text"), 4000)
+        if not remote_lock.acquire(blocking=False):
+            return failure("Another external request is running", 409)
+        try:
+            wav = remote.speech(vault, script, p.get("model"), p.get("voice"))
+            name = "ai-voice-" + uuid.uuid4().hex[:12] + ".wav"
+            (store.root / "assets" / name).write_bytes(wav)
+            logger.event("ai_voice_created", name)
+            return jsonify(file=name), 201
+        finally:
+            remote_lock.release()
+
+    @app.post("/api/transcribe")
+    def transcribe_audio():
+        p = body()
+        if p.get("consent") is not True:
+            raise ValueError("Explicit consent required to upload a recording.")
+        path = asset(store.root / "assets", p.get("file"), AUDIO)
+        if not path:
+            raise ValueError("Select a local recording first.")
+        if not remote_lock.acquire(blocking=False):
+            return failure("Another external request is running", 409)
+        try:
+            transcript = remote.transcribe(vault, path, p.get("model"))
+            logger.event("audio_transcribed")
+            return jsonify(text=transcript)
+        finally:
+            remote_lock.release()
+
+    @app.get("/api/ffmpeg")
+    def ffmpeg_status():
+        return jsonify(**install_state, available=bool(ffmpeg_setup.ffmpeg_path(store.root)))
+
+    @app.post("/api/ffmpeg")
+    def setup_ffmpeg():
+        if body().get("consent") is not True:
+            raise ValueError("Explicit consent required to download FFmpeg.")
+        if os.name != "nt":
+            raise ValueError("Automatic setup is Windows-only.")
+        if ffmpeg_setup.ffmpeg_path(store.root):
+            return jsonify(state="done", available=True)
+        if not install_lock.acquire(blocking=False):
+            return jsonify(state="installing"), 202
+        install_state.update(state="installing")
+        def work():
+            try:
+                ffmpeg_setup.install(store.root)
+                install_state.update(state="done")
+                logger.event("ffmpeg_installed")
+            except Exception:
+                install_state.update(state="error")
+                logger.event("ffmpeg_setup_failed", "Download/checksum/extraction failed", "ERROR")
+            finally:
+                install_lock.release()
+        threading.Thread(target=work, daemon=True, name="ffmpeg-setup").start()
+        return jsonify(state="installing"), 202
+
     @app.get("/api/assets")
     def assets():
         return jsonify(folder=str(store.root / "assets"), files=available_assets(store.root / "assets"))
@@ -200,8 +283,8 @@ def create_app(data_dir=None, templates=None):
     @app.post("/api/jobs/<job_id>/render")
     def start_render(job_id):
         opts = options(store.root / "assets", body())
-        if not shutil.which("ffmpeg"):
-            return failure("FFmpeg not found in PATH", 503)
+        if not ffmpeg_setup.ffmpeg_path(store.root):
+            return failure("FFmpeg unavailable; install it from Settings.", 503)
         with render_lock:
             job = job_required(job_id)
             editable(job)
@@ -267,6 +350,94 @@ def create_app(data_dir=None, templates=None):
         p = body()
         scheduler.transition(item_id, p.get("action"), p.get("time"))
         return jsonify(store.schedule())
+
+    def platform_token(platform):
+        if platform == "youtube":
+            return oauth.get_token(vault)
+        return remote.credential(vault, platform)
+
+    @app.post("/api/oauth/youtube")
+    def authorize_youtube():
+        p = body()
+        if p.get("consent") is not True:
+            raise ValueError("Explicit consent required for Google OAuth.")
+        if not remote_lock.acquire(blocking=False):
+            return failure("Another external request is running", 409)
+        try:
+            oauth.connect(vault, p.get("client"))
+            logger.event("youtube_oauth_connected")
+            return jsonify(vault.status())
+        finally:
+            remote_lock.release()
+
+    @app.post("/api/account/<platform>")
+    def account(platform):
+        if platform not in PLATFORMS or body().get("consent") is not True:
+            raise ValueError("Choose a platform and confirm account verification.")
+        if not remote_lock.acquire(blocking=False):
+            return failure("Another external request is running",409)
+        try:
+            return jsonify(publishing.account(platform, platform_token(platform)))
+        finally:
+            remote_lock.release()
+
+    @app.post("/api/schedule/<int:item_id>/upload")
+    def publish_upload(item_id):
+        p = body()
+        if p.get("consent") is not True:
+            raise ValueError("Explicit confirmation required to upload.")
+        item = store.one("SELECT * FROM schedule WHERE id=?", (item_id,))
+        if not item or item["state"] != "ready" or item["mode"] != "api":
+            return failure("Only a ready API schedule can upload", 409)
+        platform = item["platform"]
+        if platform == "youtube" and type(p.get("made_for_kids")) is not bool:
+            raise ValueError("Select the YouTube audience explicitly.")
+        if not render_complete(store.root, item["job_id"]):
+            raise ValueError("Render artifacts missing.")
+        path = store.root / "renders" / item["job_id"] / "video.mp4"
+        if not 1 <= path.stat().st_size <= publishing.MAX_UPLOAD:
+            raise ValueError("Use Quick Kit for videos over 64 MB.")
+        if not remote_lock.acquire(blocking=False):
+            return failure("Another external request is running", 409)
+        try:
+            credential = platform_token(platform)
+            destination = publishing.account(platform, credential)
+            if destination["id"] != p.get("account_id"):
+                return failure("Account changed; verify the destination again.", 409)
+            claimed = store.execute("UPDATE schedule SET state='uploading',account_id=?,note='Upload started; do not retry.' WHERE id=? AND state='ready' AND mode='api'",
+                                    (destination["id"], item_id))
+            if not claimed:
+                return failure("Upload already started or schedule changed", 409)
+            def remember(ref):
+                store.execute("UPDATE schedule SET provider_id=? WHERE id=?", (ref,item_id))
+            try:
+                state,note = publishing.upload(platform, credential, path, job_required(item["job_id"]), remember, p.get("made_for_kids",False))
+            except Exception:
+                state,note="unknown","Upload outcome uncertain. Reconcile in the official platform; never blindly retry."
+            store.execute("UPDATE schedule SET state=?,note=? WHERE id=?", (state,note,item_id))
+            logger.event("api_upload_"+state, str(item_id))
+            return jsonify(store.schedule())
+        finally:
+            remote_lock.release()
+
+    @app.post("/api/schedule/<int:item_id>/status")
+    def publish_status(item_id):
+        if body().get("consent") is not True:
+            raise ValueError("Confirm provider status check.")
+        item = store.one("SELECT * FROM schedule WHERE id=?", (item_id,))
+        if not item or item["state"] not in ("processing","uploaded","unknown") or not item["provider_id"]:
+            raise ValueError("No provider ID to check; reconcile in the platform dashboard.")
+        if not remote_lock.acquire(blocking=False):
+            return failure("Another external request is running",409)
+        try:
+            credential = platform_token(item["platform"])
+            if publishing.account(item["platform"],credential)["id"] != item["account_id"]:
+                raise ValueError("Use the same authorized account as the upload.")
+            state,note=publishing.status(item["platform"],credential,item["provider_id"])
+            store.execute("UPDATE schedule SET state=?,note=? WHERE id=?", (state,note,item_id))
+            return jsonify(store.schedule())
+        finally:
+            remote_lock.release()
 
     @app.get("/api/settings")
     def settings_get():

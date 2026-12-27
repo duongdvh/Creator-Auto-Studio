@@ -17,7 +17,7 @@ URL = "http://127.0.0.1:8765"
 
 
 def bootstrap(process):
-    for _ in range(50):
+    for _ in range(160):
         if process.poll() is not None:
             raise RuntimeError("Local server stopped before becoming ready")
         try:
@@ -31,7 +31,9 @@ def bootstrap(process):
 def main():
     with tempfile.TemporaryDirectory(prefix="studio-browser-") as folder:
         env = {**os.environ, "CREATOR_STUDIO_DATA": folder}
-        with subprocess.Popen([sys.executable, "-m", "backend.app", "--no-browser"],
+        exe = os.environ.get("CREATOR_STUDIO_TEST_EXE")
+        command = [exe, "--no-browser"] if exe else [sys.executable, "-m", "backend.app", "--no-browser"]
+        with subprocess.Popen(command,
                               cwd=ROOT, env=env) as process:
             try:
                 boot = bootstrap(process)
@@ -52,6 +54,12 @@ def main():
                     page.locator('#jobSkills input[value="hoat-hinh-ke-chuyen"]').check()
                     page.locator("#previewPrompt").click()
                     expect(page.locator("#promptText")).to_contain_text("Local browser smoke test")
+                    page.locator("#aiProvider").select_option("openai")
+                    expect(page.locator("#aiModel")).not_to_have_value("")
+                    page.once("dialog", lambda dialog: dialog.dismiss())
+                    page.locator("#createDraft").click()
+                    expect(page.locator("#jobEditor")).not_to_be_visible()
+                    page.locator("#aiProvider").select_option("mock")
                     page.locator("#createDraft").click()
                     expect(page.locator("#jobEditor")).to_be_visible(timeout=15000)
                     expect(page.locator("#scriptText")).not_to_have_value("")
@@ -75,6 +83,8 @@ def main():
                     page.locator("#scheduleBatch").click()
                     expect(page.locator("#scheduleRows")).to_contain_text("YouTube", timeout=15000)
                     page.locator('[data-view="settings"]').click()
+                    expect(page.locator("#installFfmpeg")).to_be_disabled()
+                    expect(page.locator("#connectYoutube")).to_be_visible()
                     page.locator("#language").select_option("en")
                     page.locator("#saveSettings").click()
                     expect(page.locator("html")).to_have_attribute("lang", "en", timeout=15000)
@@ -83,7 +93,10 @@ def main():
                     browser.close()
                 print("PASS: real server, Chromium UI, mock draft, FFmpeg render, ZIP download, schedule, language toggle")
             finally:
-                process.terminate()
+                if exe and os.name == "nt":
+                    subprocess.run(["taskkill","/PID",str(process.pid),"/T","/F"],capture_output=True,check=False)
+                else:
+                    process.terminate()
                 process.wait(timeout=15)
 
 
