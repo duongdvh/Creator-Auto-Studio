@@ -6,6 +6,13 @@
 
 A Windows local-first short-video studio, AI skill workspace, renderer and multi-platform publishing planner. V1.3 integrates FFmpeg for offline rendering and retains real BYOK API adapters. The app itself is free.
 
+
+![Screenshot of the Creator Auto Studio 1.3.0 GitHub Releases page](docs/images/creator-release.jpg)
+
+*This is a screenshot of the releases page, not the app interface.* The application runs on Windows; no public browser demo was verified. The release bundles FFmpeg. Live AI and publishing require appropriate accounts, configuration and confirmation; a local sample mode is available.
+
+[Choose a release](https://github.com/duongdvh/Creator-Auto-Studio/releases/latest) · [API integration and limits](API_INTEGRATION.md)
+
 ## Quick start: download EXE
 
 **[Download Creator-Auto-Studio.exe from Releases](https://github.com/duongdvh/Creator-Auto-Studio/releases/latest)** · [Bilingual EXE guide](QUICK_START_EXE.md)
