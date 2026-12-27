@@ -14,6 +14,27 @@ if ((git -C $work rev-parse HEAD) -ne $revision) { throw 'Unexpected vcpkg revis
 
 & "$work/bootstrap-vcpkg.bat" -disableMetrics
 if ($LASTEXITCODE -ne 0) { throw 'vcpkg bootstrap failed' }
+# GitLab rate-limits shared runner addresses. Use the corresponding GitHub
+# mirrors, verify their exact pinned Git commit IDs, and maintain vcpkg patches.
+New-Item -ItemType Directory -Force "$work/downloads" | Out-Null
+function Add-PinnedMirror($port, $repo, $commit) {
+    $checkout = "$env:RUNNER_TEMP/cas-mirror-$port"
+    git init $checkout
+    git -C $checkout remote add origin "https://github.com/$repo.git"
+    git -C $checkout fetch --depth=1 origin $commit
+    if ((git -C $checkout rev-parse FETCH_HEAD) -ne $commit) { throw "Wrong source commit for $port" }
+    $archive = "$work/downloads/cas-$port.tar.gz"
+    git -C $checkout archive --format=tar.gz "--prefix=$port/" "--output=$archive" $commit
+    $file = "$work/ports/$port/portfile.cmake"
+    $content = [IO.File]::ReadAllText($file)
+    $pattern = '(?ms)^vcpkg_from_gitlab\(.*?^    PATCHES'
+    if ([regex]::Matches($content, $pattern).Count -ne 1) { throw "Unexpected port recipe: $port" }
+    $replacement = 'vcpkg_extract_source_archive(SOURCE_PATH' + "`n" + '    ARCHIVE "${DOWNLOADS}/cas-' + $port + '.tar.gz"' + "`n    PATCHES"
+    [IO.File]::WriteAllText($file, [regex]::Replace($content, $pattern, [System.Text.RegularExpressions.MatchEvaluator]{param($m) $replacement}), [Text.UTF8Encoding]::new($false))
+    "$repo $commit $(Get-FileHash $archive -Algorithm SHA256 | Select-Object -ExpandProperty Hash)" | Add-Content -Encoding utf8 "$work/downloads/CAS_MIRRORS.txt"
+}
+Add-PinnedMirror 'freetype' 'freetype/freetype' '37515cf56ba3349656049edbed89ffc6f6466f2d'
+Add-PinnedMirror 'x264' 'mirror/x264' 'b35605ace3ddf7c1a5d67a2eb553f034aef41d55'
 $env:VCPKG_DISABLE_METRICS = '1'
 $env:VCPKG_BINARY_SOURCES = 'clear'
 $features = 'ffmpeg[ass,avcodec,avdevice,avfilter,avformat,ffmpeg,ffprobe,gpl,swresample,swscale,x264,zlib]'
@@ -55,6 +76,12 @@ if (!(Test-Path "$target/licenses/ffmpeg.txt") -or !(Test-Path "$target/licenses
 $source = "$env:RUNNER_TEMP/cas-ffmpeg-source"
 New-Item -ItemType Directory -Force $source, "$source/sources", "$source/build" | Out-Null
 git -C $work archive --format=zip "--output=$source/vcpkg-$revision.zip" HEAD
+New-Item -ItemType Directory -Force "$source/overrides" | Out-Null
+foreach ($port in 'freetype','x264') {
+    Copy-Item "$work/ports/$port" "$source/overrides/$port" -Recurse
+    Copy-Item "$work/downloads/cas-$port.tar.gz" "$source/overrides/"
+}
+Copy-Item "$work/downloads/CAS_MIRRORS.txt" "$source/overrides/"
 & "$work/vcpkg.exe" list "--vcpkg-root=$work" | Set-Content -Encoding utf8 "$source/PACKAGES.txt"
 Copy-Item "$root/scripts/build_ffmpeg.ps1", "$root/THIRD_PARTY.md" "$source/build"
 Copy-Item "$root/scripts/triplets" "$source/build/triplets" -Recurse
