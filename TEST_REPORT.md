@@ -2,7 +2,25 @@
 
 Ngày bàn giao: 2026-12-27 (UTC+07:00). Phạm vi: skeleton chạy Windows local, chưa phải bản production hoặc được duyệt tích hợp MXH.
 
-## Truy vết yêu cầu
+## Kết quả xác minh trên GitHub Actions — PASS
+
+**Windows CI run [52097450254](https://github.com/duongdvh/Creator-Auto-Studio/actions/runs/52097450254)**, commit mã nguồn/CI `00fd8c9330bc5affadc1baca4bdf1c50b0d79f51`, đã kết thúc thành công ngày 2026-12-27.
+
+| Bước | Kết quả thực tế |
+|---|---|
+| Cài Python 3.12 và kiểm tra phụ thuộc | PASS — No broken requirements found |
+| FFmpeg/ffprobe, libass/subtitles và libx264 | PASS |
+| Python compileall + Node static checks | PASS — 85 ID DOM, 149 khóa dịch |
+| Unit/integration | PASS — 13 test được thu thập, 12 test đạt, 1 skip có chủ đích (chỉ dành cho non-Windows) |
+| Windows DPAPI | PASS — credential giả được mã hóa, giải mã, không xuất plaintext |
+| FFmpeg render cơ bản và trộn ảnh/intro/outro/audio | PASS — kiểm tra ZIP và ffprobe 720×1280 |
+| Chromium smoke, server loopback thật | PASS — tạo draft, render, tải ZIP, schedule và đổi ngôn ngữ |
+| Runtime dependency audit | PASS — No known vulnerabilities found tại thời điểm chạy |
+
+Kiểm tra sao chép lên GitHub: tất cả 37/37 file của commit đã khớp blob SHA và bytes với mã nguồn cục bộ. Đây là **kết quả CI của skeleton**, không phải chứng nhận production, không phải kiểm tra tài khoản thật hay tích hợp API MXH. Không có API key thật được dùng. Những mục BLOCKED bên dưới ghi lịch sử môi trường làm việc cục bộ trước CI; kiểm thử cloud Windows ở trên đã bổ sung bằng chứng runtime.
+
+
+## Truy vết yêu cầu trước CI (lịch sử)
 
 | Yêu cầu | Đáp ứng trong mã nguồn | Trạng thái xác minh |
 |---|---|---|
@@ -20,7 +38,7 @@ Ngày bàn giao: 2026-12-27 (UTC+07:00). Phạm vi: skeleton chạy Windows loca
 
 Nguồn bàn giao PROJECT_HANDOFF.md đọc qua toàn bộ 76 dòng có sẵn; bản đó kết thúc ở phần MIT của mục 5, không có mục 6 hiển thị. Bảy mục hướng dẫn lấy từ yêu cầu trực tiếp của người dùng.
 
-## Những kiểm tra đã thực hiện
+## Những kiểm tra tại môi trường làm việc trước CI (lịch sử)
 
 | Kiểm tra | Kết quả | Bằng chứng |
 |---|---|---|
