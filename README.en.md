@@ -135,6 +135,10 @@ python -m PyInstaller --onefile --name Creator-Auto-Studio --add-data "frontend:
 | Render or subtitle error | Try 5-second plain background, compatible font, check logs |
 | Missed schedule | Verify clock, restore artifacts and requeue later |
 
+## Author
+
+[@hackato-duongdvh](https://github.com/hackato-duongdvh)
+
 ## License and contributing
 
 [MIT License](LICENSE), copyright 2026 Creator Auto Studio Contributors. Users are responsible for BYOK charges and platform terms. Separate GPL FFmpeg/FFprobe executables are bundled; corresponding source and licenses are supplied with the release. See [THIRD_PARTY.md](THIRD_PARTY.md). Dependencies retain their respective licenses. See [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md). Report bugs using fake data and reproducible steps; never post secrets. Maintainer: [duongdvh](https://github.com/duongdvh).
