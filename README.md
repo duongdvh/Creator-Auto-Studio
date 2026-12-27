@@ -6,6 +6,13 @@
 
 Ứng dụng desktop local-first để tạo video ngắn, tổ chức AI Skills, render video dọc và lên lịch gửi nội dung YouTube, Facebook Page, TikTok. V1.3 tích hợp sẵn FFmpeg để render offline, tiếp tục hỗ trợ API thật theo BYOK, không có phí mua phần mềm.
 
+
+![Ảnh chụp trang GitHub Releases của Creator Auto Studio phiên bản 1.3.0](docs/images/creator-release.jpg)
+
+*Ảnh chụp trang phát hành, không phải ảnh giao diện ứng dụng.* Creator Auto Studio chạy trên Windows; không có bản demo web công khai được xác minh. Bản phát hành có FFmpeg đi kèm, còn API AI và đăng bài thật cần tài khoản, cấu hình và xác nhận phù hợp. Có chế độ mẫu cục bộ để bắt đầu.
+
+[Chọn bản phát hành](https://github.com/duongdvh/Creator-Auto-Studio/releases/latest) · [Chạy từ mã nguồn](#môi-trường-và-cài-mã-nguồn) · [Giới hạn API](API_INTEGRATION.md)
+
 ## Tải nhanh bản Windows EXE
 
 **[Tải Creator-Auto-Studio.exe từ Releases](https://github.com/duongdvh/Creator-Auto-Studio/releases/latest)** · [Hướng dẫn EXE Việt/Anh](QUICK_START_EXE.md)
