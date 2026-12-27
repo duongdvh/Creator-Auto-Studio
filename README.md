@@ -139,3 +139,24 @@ Không chạy smoke khi app thật đang mở cổng 8765. Kiểm tra [TEST_REPO
 
 [MIT License](LICENSE), copyright 2026 Creator Auto Studio Contributors. Chi phí BYOK và việc tuân thủ nền tảng thuộc người dùng. FFmpeg/FFprobe được nhúng dưới dạng chương trình GPL riêng biệt, kèm giấy phép và mã nguồn tương ứng trong release. Xem [THIRD_PARTY.md](THIRD_PARTY.md). Các dependency tuân theo giấy phép tương ứng. Xem [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md). Report bug dùng dữ liệu giả; không gửi secret lên Issues. Maintainer: [duongdvh](https://github.com/duongdvh).
 
+
+
+## Quy tắc đặt tên và commit
+
+Những điểm bên dưới ghi nhận cấu trúc hiện có và đề xuất cách thống nhất cho thay đổi mới; không yêu cầu đổi tên tệp hoặc sửa commit cũ.
+
+### Đặt tên
+
+- Giữ `desktop.py`, `backend/`, `frontend/`, `i18n/`, `tests/` và các tên file hiện có. Module/hàm/biến Python mới dùng `snake_case`, lớp `PascalCase`; biến/hàm JavaScript dùng `camelCase`, ID/class HTML-CSS dùng `kebab-case`. Giữ tên/đường dẫn dữ liệu, bản phát hành và cấu hình tương thích.
+- Với tệp/thư mục mới, ưu tiên tên mô tả rõ, chữ thường và gạch ngang khi phù hợp với loại dự án; không áp dụng máy móc cho tên framework, file Python hoặc những tên đã có. Đường dẫn phân biệt chữ hoa/thường; khi đổi tên cần sửa mọi tham chiếu.
+- Nhánh mới có thể đặt theo mục đích như `feat/mo-ta-ngan` hoặc `fix/mo-ta-ngan`; giữ nguyên nhánh mặc định hiện tại.
+
+### Commit
+
+Lịch sử có sử dụng tiền tố kiểu `feat:`, `fix:`, `docs:`. Với commit mới, ưu tiên `loại: mô tả ngắn` bằng tiếng Anh, ví dụ `feat: add image preview`, `fix: handle empty state`, `docs: clarify setup`. Lịch sử cũ không bắt buộc cùng một kiểu.
+
+- Chỉ đưa một nhóm thay đổi liên quan vào mỗi commit; kiểm tra `git status`, `git diff`, phần đã chọn bằng `git diff --cached` và chạy kiểm tra phù hợp trước khi commit.
+- Không commit mật khẩu, token, `.env` thật, dữ liệu riêng tư hoặc file sinh không cần thiết. Khi dùng mã/tài nguyên bên ngoài, kiểm tra giấy phép, giữ thông báo bản quyền và ghi nguồn theo yêu cầu.
+- Nếu có đồng tác giả thật sự, chỉ thêm `Co-authored-by: Tên <email>` khi thông tin chính xác và được đồng ý; không sửa tác giả hay viết lại lịch sử đã chia sẻ.
+- Trên GitHub dùng **Commit changes…**; trên máy có thể chọn tệp bằng `git add <đường-dẫn>`, xem `git diff --cached`, rồi dùng `git commit -m "Mô tả thay đổi"`. Đẩy lên nhánh đã chọn và tạo pull request khi cần xem lại.
+

@@ -143,3 +143,23 @@ python -m PyInstaller --onefile --name Creator-Auto-Studio --add-data "frontend:
 
 [MIT License](LICENSE), copyright 2026 Creator Auto Studio Contributors. Users are responsible for BYOK charges and platform terms. Separate GPL FFmpeg/FFprobe executables are bundled; corresponding source and licenses are supplied with the release. See [THIRD_PARTY.md](THIRD_PARTY.md). Dependencies retain their respective licenses. See [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md). Report bugs using fake data and reproducible steps; never post secrets. Maintainer: [duongdvh](https://github.com/duongdvh).
 
+
+
+## Naming and commit conventions
+
+These notes describe the current structure and suggest a consistent approach for new changes; existing file names and history are not automatically renamed or rewritten.
+
+### Naming
+
+- Keep the existing `desktop.py`, `backend/`, `frontend/`, `i18n/`, and `tests/` structure. Prefer Python `snake_case` for modules/functions/variables and `PascalCase` for classes; use `camelCase` in JavaScript and kebab-case for new HTML IDs/CSS classes.
+- Prefer descriptive names for new files and folders; use lowercase kebab-case where appropriate, without overriding framework conventions or existing Python/module names. Paths are case-sensitive; update references if a rename is necessary.
+- New branch names may describe their purpose, e.g. `feat/short-description` or `fix/short-description`; keep the existing default branch.
+
+### Commits
+
+Some existing commits use Conventional Commits prefixes. For new work, prefer `type: short description`, e.g. `feat: add image preview`, `fix: handle empty state`, `docs: clarify setup`. Do not rewrite existing history.
+
+- Keep each commit focused; inspect `git status`, `git diff`, and `git diff --cached`, then run the checks relevant to the change.
+- Never commit secrets, real `.env` files, private data, or unnecessary generated files. Check third-party licenses and retain required notices and attribution.
+- Add a `Co-authored-by: Name <email>` trailer only for a real consenting co-author; do not rewrite shared history. On GitHub use **Commit changes…**, or stage specific files and use `git commit -m "Describe the change"`.
+
