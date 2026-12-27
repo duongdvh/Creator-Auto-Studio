@@ -1,0 +1,67 @@
+name: Windows CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - name: Install Python dependencies
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pip check
+      - name: Install and verify FFmpeg
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $env:PATH = "$env:ChocolateyInstall\bin;$env:PATH"
+            "$env:ChocolateyInstall\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          }
+          ffmpeg -version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $filters = ffmpeg -hide_banner -filters 2>&1 | Out-String
+          $encoders = ffmpeg -hide_banner -encoders 2>&1 | Out-String
+          if ($filters -notmatch '\bsubtitles\b' -or $encoders -notmatch '\blibx264\b') {
+            throw "FFmpeg build must support libass subtitles and libx264."
+          }
+          ffprobe -version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Source and frontend checks
+        run: |
+          python -m compileall -q backend tests
+          node --check frontend/app.js
+          node tests/static_check.mjs
+      - name: Unit and integration tests (including Windows DPAPI and FFmpeg)
+        run: python -m unittest discover -s tests -v
+      - name: Install Chromium
+        run: python -m playwright install chromium
+      - name: Local server and real browser smoke test
+        run: python tests/browser_smoke.py
+      - name: Runtime dependency security audit
+        run: python -m pip_audit -r requirements.txt
