@@ -64,7 +64,7 @@ Existing V1.1 API is preserved. Mutating requests require JSON, `X-App-Token` fr
 | POST /api/account/<platform> | consent; verifies authorized destination ID/name |
 | POST /api/schedule/<id>/upload | consent, account_id, made_for_kids (boolean for YouTube); claims ready API row |
 | POST /api/schedule/<id>/status | consent; checks remote ID with same account |
-| GET/POST /api/ffmpeg | availability/installation state; POST consent to install pinned Windows FFmpeg |
+| GET/POST /api/ffmpeg | availability, source and installation state; POST consent to install pinned Windows FFmpeg in source mode only; EXE uses built-in FFmpeg |
 
 ## Official references (verified December 2026)
 
@@ -84,5 +84,5 @@ Existing V1.1 API is preserved. Mutating requests require JSON, `X-App-Token` fr
 - [ ] Test Facebook in a permitted test Page only, validate permissions and processing. Never publish on a production Page without permission.
 - [ ] Test TikTok approved test creator, check draft inbox and complete manually only if intended.
 - [ ] Test interrupted network, revoked/expired token and duplicate action. Reconcile official dashboard.
-- [ ] On a clean Windows x64 PC, verify signed hash, EXE launch, FFmpeg first-run install, offline render and data persistence. No live accounts are provisioned by this repository.
+- [ ] On a clean Windows x64 PC, verify signed hash, EXE launch, bundled FFmpeg without installation, offline render and data persistence. No live accounts are provisioned by this repository.
 

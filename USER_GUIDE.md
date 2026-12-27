@@ -1,6 +1,6 @@
-# USER_GUIDE — Creator Auto Studio V1.2
+# USER_GUIDE — Creator Auto Studio V1.3
 
-**Chỉ muốn tải và chạy?** Xem [hướng dẫn nhanh bản EXE](QUICK_START_EXE.md). Không cần Python; cài FFmpeg một lần từ Cài đặt.
+**Chỉ muốn tải và chạy?** Xem [hướng dẫn nhanh bản EXE](QUICK_START_EXE.md). Không cần Python hay cài FFmpeg: từ V1.3 bản EXE đã tích hợp FFmpeg/FFprobe. Phần cài Python và FFmpeg bên dưới chỉ dành cho chạy mã nguồn. Xem [THIRD_PARTY.md](THIRD_PARTY.md).
 
 > Hướng dẫn Windows dành cho người mới và nhóm 1–3 người. Phần mềm mã nguồn mở MIT, chạy local, không yêu cầu máy chủ trả phí. Bản skeleton không gọi AI thật và không tự đăng mạng xã hội (MXH).
 
@@ -286,7 +286,7 @@ Tham khảo bảo mật: [Microsoft — DPAPI](https://learn.microsoft.com/en-us
 | Port 8765 bị chiếm | App đã chạy hoặc ứng dụng khác đang nghe | Kiểm tra PID bằng Get-NetTCPConnection; nếu là Creator Auto Studio của bạn thì dùng phiên đang chạy hoặc Ctrl+C. Không tùy tiện kill process |
 | Invalid Host / Origin | Mở bằng IP VPS, hostname khác hoặc port tunnel khác | Dùng đúng http://127.0.0.1:8765; RDP/SSH Tunnel theo mục 6 |
 | Invalid local request token | App restart, tab còn token cũ | Tải lại trang. Không gửi token cho người khác |
-| FFmpeg not found | FFmpeg chưa có PATH | Cài & thêm bin vào PATH; đóng rồi mở lại start.bat |
+| FFmpeg not found | Bản EXE thiếu thành phần hoặc mã nguồn chưa có PATH | EXE: tải lại bản v1.3+ và xác minh SHA-256. Mã nguồn: cài & thêm bin vào PATH; đóng rồi mở lại start.bat |
 | render_failed: ffmpeg_failed | Build thiếu libass/libx264, file lỗi, font sai | Render 5 giây, không asset rồi thêm từng file; kiểm tra FFmpeg filters, encoder. Hãy thử file MP4/PNG/WAV thông dụng |
 | render_failed: ffmpeg_timeout | Render >10 phút | Giảm duration, dùng ảnh nhỏ/clip đã nén, kiểm tra CPU, ổ đĩa |
 | Video không có tiếng | Chưa chọn voice/music hoặc file lỗi | Chọn file WAV/MP3 hợp lệ, preview; clip nguồn không lấy audio tự động |

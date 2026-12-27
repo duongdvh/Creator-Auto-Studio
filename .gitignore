@@ -30,3 +30,4 @@ dist/
 *.exe
 .edit.ps1
 
+vendor/

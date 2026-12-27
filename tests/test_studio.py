@@ -7,6 +7,7 @@ import wave
 import zlib
 import os
 import shutil
+import sys
 import tempfile
 import unittest
 import zipfile
@@ -155,6 +156,26 @@ class StudioTests(unittest.TestCase):
         self.assertIn("API", next(i for i in ready if i["platform"]=="youtube")["note"])
         self.assertEqual(self.write("/schedule/"+str(youtube["id"]), {"action":"confirm"}).status_code, 200)
         self.assertEqual(self.write("/schedule/"+str(youtube["id"]), {"action":"confirm"}).status_code, 422)
+
+    def test_bundled_ffmpeg_priority_and_missing_fail_closed(self):
+        from backend import ffmpeg_setup
+        private = self.root / "frozen"
+        target = private / "ffmpeg" / "ffmpeg.exe"
+        target.parent.mkdir(parents=True)
+        external = self.root / "tools" / "ffmpeg.exe"
+        external.parent.mkdir()
+        external.write_bytes(b"external fixture")
+        with patch.object(sys, "frozen", True, create=True), patch.object(sys, "_MEIPASS", str(private), create=True):
+            with patch("backend.ffmpeg_setup.shutil.which", return_value=str(external)):
+                self.assertIsNone(ffmpeg_setup.ffmpeg_path(self.root))
+                self.assertEqual(self.get("/ffmpeg").json["source"], "bundled_missing")
+                with self.assertRaises(ValueError):
+                    ffmpeg_setup.install(self.root)
+                target.write_bytes(b"bundled fixture")
+                self.assertEqual(ffmpeg_setup.ffmpeg_path(self.root), str(target))
+                status = self.get("/ffmpeg").json
+                self.assertTrue(status["available"])
+                self.assertEqual(status["source"], "bundled")
 
     def test_missed_persists_and_requeue(self):
         job_id = self.fake_rendered()

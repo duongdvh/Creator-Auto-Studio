@@ -1,4 +1,4 @@
-name: Windows CI and portable release
+name: Windows CI and bundled FFmpeg release
 
 on:
   push:
@@ -17,7 +17,7 @@ concurrency:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       PYTHONUTF8: "1"
     steps:
@@ -34,30 +34,17 @@ jobs:
         run: |
           python -m pip install -r requirements-build.txt
           python -m pip check
-      - name: Install and verify FFmpeg
+      - name: Build FFmpeg from pinned source and collect notices
         shell: pwsh
         run: |
-          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
-            choco install ffmpeg -y --no-progress
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            $env:PATH = "$env:ChocolateyInstall\bin;$env:PATH"
-            "$env:ChocolateyInstall\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
-          }
-          ffmpeg -version
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $filters = ffmpeg -hide_banner -filters 2>&1 | Out-String
-          $encoders = ffmpeg -hide_banner -encoders 2>&1 | Out-String
-          if ($filters -notmatch '\bsubtitles\b' -or $encoders -notmatch '\blibx264\b') {
-            throw "FFmpeg build must support libass subtitles and libx264."
-          }
-          ffprobe -version
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/build_ffmpeg.ps1
+          (Resolve-Path vendor/ffmpeg).Path | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
       - name: Source and frontend checks
         run: |
           python -m compileall -q backend tests desktop.py
           node --check frontend/app.js
           node tests/static_check.mjs
-      - name: Unit and integration tests
+      - name: Unit and integration tests with bundled FFmpeg distribution
         run: python -m unittest discover -s tests -v
       - name: Install Chromium
         run: python -m playwright install chromium
@@ -65,29 +52,60 @@ jobs:
         run: python tests/browser_smoke.py
       - name: Runtime dependency security audit
         run: python -m pip_audit -r requirements.txt
-      - name: Build portable Windows EXE (x64)
+      - name: Build self-contained portable Windows EXE (x64)
         run: |
-          python -m PyInstaller --noconfirm --clean --onefile --name Creator-Auto-Studio --add-data "frontend:frontend" --add-data "i18n:i18n" --add-data "skills:skills" --add-data "LICENSE:." --collect-data certifi desktop.py
+          python -m PyInstaller --noconfirm --clean --onefile --name Creator-Auto-Studio --add-data "frontend:frontend" --add-data "i18n:i18n" --add-data "skills:skills" --add-data "LICENSE:." --add-data "vendor/ffmpeg:ffmpeg" --collect-data certifi desktop.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Get-Item dist/Creator-Auto-Studio.exe
-      - name: Smoke test packaged EXE with Chromium
+      - name: Smoke test packaged EXE with Chromium and isolated PATH
         run: |
           $env:CREATOR_STUDIO_TEST_EXE = (Resolve-Path "dist/Creator-Auto-Studio.exe").Path
           python tests/browser_smoke.py
       - name: Prepare release checksums
         run: |
-          $hash = (Get-FileHash dist/Creator-Auto-Studio.exe -Algorithm SHA256).Hash.ToLower()
-          "$hash  Creator-Auto-Studio.exe" | Set-Content -Encoding ascii dist/SHA256SUMS.txt
+          @('Creator-Auto-Studio.exe', 'FFmpeg-corresponding-source.tar.gz') | ForEach-Object {
+            $hash = (Get-FileHash "dist/$_" -Algorithm SHA256).Hash.ToLower()
+            "$hash  $_"
+          } | Set-Content -Encoding ascii dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@v7
         with:
           name: creator-auto-studio-windows-x64
           path: |
             dist/Creator-Auto-Studio.exe
             dist/SHA256SUMS.txt
+            dist/FFmpeg-corresponding-source.tar.gz
             QUICK_START_EXE.md
+            THIRD_PARTY.md
           if-no-files-found: error
-  release:
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        with:
+          name: isolated-exe-test
+          path: tests/clean_exe_smoke.ps1
+          if-no-files-found: error
+  clean-windows:
     needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: creator-auto-studio-windows-x64
+          path: release-artifact
+      - uses: actions/download-artifact@v8
+        with:
+          name: isolated-exe-test
+          path: tests
+      - name: Test released executable on independent Windows runner
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem release-artifact -Recurse -Filter Creator-Auto-Studio.exe).FullName
+          $sums = (Get-ChildItem release-artifact -Recurse -Filter SHA256SUMS.txt).FullName
+          $expected = ((Get-Content $sums | Where-Object { $_ -match 'Creator-Auto-Studio\.exe$' }) -split '\s+')[0]
+          if ((Get-FileHash $exe -Algorithm SHA256).Hash.ToLower() -ne $expected) { throw 'EXE checksum mismatch' }
+          ./tests/clean_exe_smoke.ps1 -Exe $exe
+  release:
+    needs: [windows, clean-windows]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -97,16 +115,15 @@ jobs:
         with:
           name: creator-auto-studio-windows-x64
           path: release-artifact
-      - name: Publish tested Windows EXE
+      - name: Publish tested portable Windows EXE and corresponding source
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         shell: bash
         run: |
-          if gh release view v1.2.0 >/dev/null 2>&1; then
-            echo "v1.2.0 already published; immutable release assets left unchanged."
+          if gh release view v1.3.0 >/dev/null 2>&1; then
+            echo "v1.3.0 already published; immutable release assets left unchanged."
             exit 0
           fi
           mapfile -t files < <(find release-artifact -type f)
-          gh release create v1.2.0 "${files[@]}" --target "${GITHUB_SHA}" --title "Creator Auto Studio v1.2.0 – Windows portable" --notes "Windows x64 portable EXE. No Python installation needed. First render requires FFmpeg (one-click setup in Settings). Read QUICK_START_EXE.md. BYOK integrations require your own approved credentials; live paid/API posting is not run in CI."
-
+          gh release create v1.3.0 "${files[@]}" --target "${GITHUB_SHA}" --title "Creator Auto Studio v1.3.0 - FFmpeg bundled" --notes "Download Creator-Auto-Studio.exe for Windows x64; double-click and render offline without installing Python or FFmpeg. Tested on a separate fresh Windows runner with isolated PATH and new data. FFmpeg corresponding source and notices included; see THIRD_PARTY.md, QUICK_START_EXE.md and SHA256SUMS.txt. Paid/live API calls and social account posting are not run in CI."

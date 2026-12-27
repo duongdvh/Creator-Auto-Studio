@@ -1,4 +1,15 @@
-# TEST_REPORT — Creator Auto Studio V1.2
+# TEST_REPORT — Creator Auto Studio
+
+## V1.3.0 release gate
+
+The updated workflow builds FFmpeg/FFprobe from pinned source, runs all source
+and Chromium integration tests, builds the standalone EXE, runs Chromium with
+a restricted child PATH, then uses an independent fresh Windows runner to
+verify the EXE hash, launch without Python/FFmpeg on PATH, generate a mock draft,
+render MP4, inspect the quick-post ZIP and confirm no separate FFmpeg download.
+Only successful gates permit the v1.3.0 release. See the actual run in [Actions](https://github.com/duongdvh/Creator-Auto-Studio/actions).
+A fresh hosted VM with restricted PATH is not a physical consumer Windows installation.
+Live paid APIs and live social account posting are not exercised.
 
 
 ## Actual V1.2.0 release results — PASS (2026-12-27)
@@ -43,4 +54,5 @@ python tests/browser_smoke.py
 ```
 
 Install FFmpeg/ffprobe first. No real keys, posts or personal project data are needed by tests.
+
 

@@ -187,7 +187,7 @@ async function loadSettings(fill=false){
   }
   defaults();
 }
-async function ffmpegStatus(){const r=await api("/ffmpeg");text("ffmpegState",t(r.available?"install_done":"install_"+r.state));$("installFfmpeg").disabled=r.available||r.state==="installing";}
+async function ffmpegStatus(){const r=await api("/ffmpeg");const bundled=r.source==="bundled"||r.source==="bundled_missing";text("ffmpegState",t(bundled?(r.available?"ffmpeg_bundled":"ffmpeg_bundled_missing"):(r.available?"install_done":"install_"+r.state)));$("installFfmpeg").disabled=bundled||r.available||r.state==="installing";}
 async function loadLogs(){const r=await api("/logs");table("logRows",["time","level","event","detail"],r.map(x=>[date(x.at),x.level,x.event,x.detail]));}
 function bind(id,fn){$(id).addEventListener("click",()=>run(async()=>{const button=$(id);if(button.dataset.busy)return;button.dataset.busy="1";try{await fn();}finally{delete button.dataset.busy;}}));}
 function wire(){

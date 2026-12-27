@@ -250,7 +250,7 @@ def create_app(data_dir=None, templates=None):
 
     @app.get("/api/ffmpeg")
     def ffmpeg_status():
-        return jsonify(**install_state, available=bool(ffmpeg_setup.ffmpeg_path(store.root)))
+        return jsonify(**install_state, available=bool(ffmpeg_setup.ffmpeg_path(store.root)), source=ffmpeg_setup.ffmpeg_source(store.root))
 
     @app.post("/api/ffmpeg")
     def setup_ffmpeg():
@@ -259,7 +259,9 @@ def create_app(data_dir=None, templates=None):
         if os.name != "nt":
             raise ValueError("Automatic setup is Windows-only.")
         if ffmpeg_setup.ffmpeg_path(store.root):
-            return jsonify(state="done", available=True)
+            return jsonify(state="done", available=True, source=ffmpeg_setup.ffmpeg_source(store.root))
+        if ffmpeg_setup.bundled_mode():
+            return failure("Bundled FFmpeg missing. Re-download the official EXE.", 503)
         if not install_lock.acquire(blocking=False):
             return jsonify(state="installing"), 202
         install_state.update(state="installing")
@@ -284,7 +286,7 @@ def create_app(data_dir=None, templates=None):
     def start_render(job_id):
         opts = options(store.root / "assets", body())
         if not ffmpeg_setup.ffmpeg_path(store.root):
-            return failure("FFmpeg unavailable; install it from Settings.", 503)
+            return failure("FFmpeg unavailable; re-download the EXE or install FFmpeg in source mode.", 503)
         with render_lock:
             job = job_required(job_id)
             editable(job)

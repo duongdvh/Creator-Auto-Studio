@@ -4,13 +4,13 @@
 
 [![Windows CI](https://github.com/duongdvh/Creator-Auto-Studio/actions/workflows/windows-ci.yml/badge.svg)](https://github.com/duongdvh/Creator-Auto-Studio/actions/workflows/windows-ci.yml) [![MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Ứng dụng desktop local-first để tạo video ngắn, tổ chức AI Skills, render video dọc và lên lịch gửi nội dung YouTube, Facebook Page, TikTok. V1.2 hỗ trợ API thật theo BYOK, không có phí mua phần mềm.
+Ứng dụng desktop local-first để tạo video ngắn, tổ chức AI Skills, render video dọc và lên lịch gửi nội dung YouTube, Facebook Page, TikTok. V1.3 tích hợp sẵn FFmpeg để render offline, tiếp tục hỗ trợ API thật theo BYOK, không có phí mua phần mềm.
 
 ## Tải nhanh bản Windows EXE
 
 **[Tải Creator-Auto-Studio.exe từ Releases](https://github.com/duongdvh/Creator-Auto-Studio/releases/latest)** · [Hướng dẫn EXE Việt/Anh](QUICK_START_EXE.md)
 
-Windows 10/11 x64, không cần Python, Git, Node.js, quyền admin. Tải EXE, nhấp đúp, mở localhost:8765. Giữ console mở. Cài đặt → Tải và cài FFmpeg nếu chưa có; tải một lần và xác minh SHA-256. Chạy Studio offline hoặc kết nối API tùy ý. Release chỉ được xuất bản khi CI kiểm thử thành công. Bản EXE chưa ký số, kiểm tra SHA256SUMS.txt từ đúng trang release; đừng tắt bảo mật Windows.
+Windows 10/11 x64, không cần Python, Git, Node.js, quyền admin. Tải EXE, nhấp đúp, mở localhost:8765. Giữ console mở. FFmpeg/FFprobe đã tích hợp sẵn, không cần cài thêm, không cần mạng để render offline. Chạy Studio offline hoặc kết nối API tùy ý. Release chỉ được xuất bản khi CI kiểm thử thành công. Bản EXE chưa ký số, kiểm tra SHA256SUMS.txt từ đúng trang release; đừng tắt bảo mật Windows.
 
 ## Tính năng
 
@@ -116,7 +116,7 @@ node tests/static_check.mjs
 .\.venv\Scripts\python.exe tests/browser_smoke.py
 ```
 
-Không chạy smoke khi app thật đang mở cổng 8765. Kiểm tra [TEST_REPORT.md](TEST_REPORT.md), [Actions](https://github.com/duongdvh/Creator-Auto-Studio/actions). Test giả lập provider, OAuth loopback, DPAPI và FFmpeg thật, không thực hiện yêu cầu tính phí hay bài thật. Build thủ công: `python -m PyInstaller --onefile --name Creator-Auto-Studio --add-data "frontend:frontend" --add-data "i18n:i18n" --add-data "skills:skills" --add-data "LICENSE:." --collect-data certifi desktop.py` sau khi cài requirements-build.
+Không chạy smoke khi app thật đang mở cổng 8765. Kiểm tra [TEST_REPORT.md](TEST_REPORT.md), [Actions](https://github.com/duongdvh/Creator-Auto-Studio/actions). Test giả lập provider, OAuth loopback, DPAPI và FFmpeg thật, không thực hiện yêu cầu tính phí hay bài thật. Build từ nguồn (Windows x64 có MSVC Build Tools/Git): đặt RUNNER_TEMP đến thư mục tạm, chạy `pwsh -File scripts/build_ffmpeg.ps1` rồi PyInstaller như workflow. Workflow còn kiểm thử EXE trên runner Windows mới với PATH giới hạn, dữ liệu mới và proxy ngoài không khả dụng.
 
 ## Khắc phục sự cố
 
@@ -124,7 +124,7 @@ Không chạy smoke khi app thật đang mở cổng 8765. Kiểm tra [TEST_REPO
 |---|---|
 | EXE chưa mở browser | Giữ console, mở http://127.0.0.1:8765. Chờ giải nén lần đầu, kiểm tra checksum |
 | Port đã bận | Đóng đúng instance đang chạy, không tắt process lạ |
-| FFmpeg không thấy | Settings tải bản xác minh hoặc cài build có libx264/libass. Kiểm tra mạng và dung lượng |
+| FFmpeg không thấy | EXE: tải lại đúng bản v1.3+ và xác minh SHA-256. Mã nguồn: Settings tải bản xác minh hoặc cài build có libx264/libass. |
 | API 401/403/429 | Kiểm tra key, scope, approval/billing, quota; không đổi account/proxy để né giới hạn |
 | Unknown upload | Dùng provider ID kiểm tra status hoặc mở dashboard chính thức; không retry mù |
 | DPAPI | Dùng Windows account đã lưu key; không plaintext fallback |
@@ -133,5 +133,5 @@ Không chạy smoke khi app thật đang mở cổng 8765. Kiểm tra [TEST_REPO
 
 ## Giấy phép và đóng góp
 
-[MIT License](LICENSE), copyright 2026 Creator Auto Studio Contributors. Chi phí BYOK và việc tuân thủ nền tảng thuộc người dùng. FFmpeg được người dùng tải trực tiếp từ nhà phân phối, không nhúng bản GPL vào EXE. Các dependency tuân theo giấy phép tương ứng. Xem [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md). Report bug dùng dữ liệu giả; không gửi secret lên Issues. Maintainer: [duongdvh](https://github.com/duongdvh).
+[MIT License](LICENSE), copyright 2026 Creator Auto Studio Contributors. Chi phí BYOK và việc tuân thủ nền tảng thuộc người dùng. FFmpeg/FFprobe được nhúng dưới dạng chương trình GPL riêng biệt, kèm giấy phép và mã nguồn tương ứng trong release. Xem [THIRD_PARTY.md](THIRD_PARTY.md). Các dependency tuân theo giấy phép tương ứng. Xem [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md). Report bug dùng dữ liệu giả; không gửi secret lên Issues. Maintainer: [duongdvh](https://github.com/duongdvh).
 

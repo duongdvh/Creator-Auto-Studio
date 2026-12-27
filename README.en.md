@@ -4,13 +4,13 @@
 
 [![Windows CI](https://github.com/duongdvh/Creator-Auto-Studio/actions/workflows/windows-ci.yml/badge.svg)](https://github.com/duongdvh/Creator-Auto-Studio/actions/workflows/windows-ci.yml) [![MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-A Windows local-first short-video studio, AI skill workspace, renderer and multi-platform publishing planner. V1.2 adds real BYOK API adapters and an optional standalone executable. The app itself is free.
+A Windows local-first short-video studio, AI skill workspace, renderer and multi-platform publishing planner. V1.3 integrates FFmpeg for offline rendering and retains real BYOK API adapters. The app itself is free.
 
 ## Quick start: download EXE
 
 **[Download Creator-Auto-Studio.exe from Releases](https://github.com/duongdvh/Creator-Auto-Studio/releases/latest)** · [Bilingual EXE guide](QUICK_START_EXE.md)
 
-Windows 10/11 x64; no Python, Git, Node or administrator required. Double-click the EXE; keep its console open and visit http://127.0.0.1:8765. If FFmpeg is missing, use Settings → Download & install FFmpeg once, with internet and disk space. Releases are published only after the build and verification workflow passes. The executable is unsigned; verify SHA256SUMS.txt against the official release and do not disable Windows security.
+Windows 10/11 x64; no Python, Git, Node or administrator required. Double-click the EXE; keep its console open and visit http://127.0.0.1:8765. FFmpeg/FFprobe are now included in the EXE; no separate installation, PATH change or internet is needed for offline rendering. Releases are published only after the build and verification workflow passes. The executable is unsigned; verify SHA256SUMS.txt against the official release and do not disable Windows security.
 
 ## Features
 
@@ -115,10 +115,11 @@ node tests/static_check.mjs
 .\.venv\Scripts\python.exe tests/browser_smoke.py
 ```
 
-Stop any real app already using port 8765 before smoke testing. The workflow validates source and EXE, real FFmpeg/DPAPI, simulated providers and local OAuth state/PKCE. Check [TEST_REPORT.md](TEST_REPORT.md) and [GitHub Actions](https://github.com/duongdvh/Creator-Auto-Studio/actions) for actual results; live authorized provider accounts must be tested separately. To build the EXE on Windows with requirements-build installed:
+Stop any real app already using port 8765 before smoke testing. The workflow validates source and EXE, real FFmpeg/DPAPI, simulated providers and local OAuth state/PKCE. Check [TEST_REPORT.md](TEST_REPORT.md) and [GitHub Actions](https://github.com/duongdvh/Creator-Auto-Studio/actions) for actual results; live authorized provider accounts must be tested separately. To build on Windows with MSVC Build Tools, Git and requirements-build installed, set RUNNER_TEMP to a writable temporary location, run the pinned source build, and then package:
 
 ```powershell
-python -m PyInstaller --onefile --name Creator-Auto-Studio --add-data "frontend:frontend" --add-data "i18n:i18n" --add-data "skills:skills" --add-data "LICENSE:." --collect-data certifi desktop.py
+pwsh -File scripts/build_ffmpeg.ps1
+python -m PyInstaller --onefile --name Creator-Auto-Studio --add-data "frontend:frontend" --add-data "i18n:i18n" --add-data "skills:skills" --add-data "LICENSE:." --add-data "vendor/ffmpeg:ffmpeg" --collect-data certifi desktop.py
 ```
 
 ## Troubleshooting
@@ -127,7 +128,7 @@ python -m PyInstaller --onefile --name Creator-Auto-Studio --add-data "frontend:
 |---|---|
 | No browser | Keep console open, wait for first extraction, open localhost manually; verify checksum |
 | Port in use | Stop only your own existing app instance |
-| FFmpeg unavailable | Use Settings download or manually install a compatible build; check network/disk |
+| FFmpeg unavailable | EXE: re-download official v1.3+ and verify its hash. Source mode: use Settings download or install a compatible build. |
 | API 401/403/429 | Verify authorization, model, scopes, billing, quota and platform approval |
 | Unknown upload | Check saved ID or official account dashboard; do not blindly resend |
 | DPAPI error | Use original Windows user; no plaintext fallback |
@@ -136,5 +137,5 @@ python -m PyInstaller --onefile --name Creator-Auto-Studio --add-data "frontend:
 
 ## License and contributing
 
-[MIT License](LICENSE), copyright 2026 Creator Auto Studio Contributors. Users are responsible for BYOK charges and platform terms. FFmpeg is downloaded directly from its distributor by the user; the GPL binary is not embedded in the EXE. Dependencies retain their respective licenses. See [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md). Report bugs using fake data and reproducible steps; never post secrets. Maintainer: [duongdvh](https://github.com/duongdvh).
+[MIT License](LICENSE), copyright 2026 Creator Auto Studio Contributors. Users are responsible for BYOK charges and platform terms. Separate GPL FFmpeg/FFprobe executables are bundled; corresponding source and licenses are supplied with the release. See [THIRD_PARTY.md](THIRD_PARTY.md). Dependencies retain their respective licenses. See [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md). Report bugs using fake data and reproducible steps; never post secrets. Maintainer: [duongdvh](https://github.com/duongdvh).
 

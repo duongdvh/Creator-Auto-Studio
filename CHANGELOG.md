@@ -1,5 +1,13 @@
 # Changelog
 
+## V1.3.0 — Self-contained Windows portable
+
+- Bundled FFmpeg and FFprobe built from pinned sources with H.264 (libx264) and subtitles (libass).
+- Offline render without a Python/FFmpeg installation or a PATH change; packaged app does not fall back to external FFmpeg.
+- CI gates release on source/integration/UI tests plus an independent Windows runner with a fresh data profile and isolated PATH.
+- Release supplies FFmpeg corresponding source, build recipes, notices and checksums.
+- Updated bilingual quick start; earlier releases and BYOK workflow remain unchanged.
+
 ## V1.2.0 — Windows portable & BYOK integrations
 
 - Added real provider adapters for OpenAI, Gemini, Anthropic, Gemini speech generation and OpenAI transcription.

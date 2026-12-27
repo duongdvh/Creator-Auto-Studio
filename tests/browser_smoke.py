@@ -32,12 +32,18 @@ def main():
     with tempfile.TemporaryDirectory(prefix="studio-browser-") as folder:
         env = {**os.environ, "CREATOR_STUDIO_DATA": folder}
         exe = os.environ.get("CREATOR_STUDIO_TEST_EXE")
+        if exe and os.name == "nt":
+            env["PATH"] = os.environ["SystemRoot"] + r"\System32;" + os.environ["SystemRoot"]
         command = [exe, "--no-browser"] if exe else [sys.executable, "-m", "backend.app", "--no-browser"]
         with subprocess.Popen(command,
                               cwd=ROOT, env=env) as process:
             try:
                 boot = bootstrap(process)
                 assert boot["language"] == "vi"
+                if exe:
+                    with urllib.request.urlopen(URL + "/api/ffmpeg", timeout=3) as response:
+                        status = json.load(response)
+                    assert status["source"] == "bundled" and status["available"], status
                 with urllib.request.urlopen(URL + "/api/settings", timeout=3) as response:
                     bound_data = json.load(response)["data_folder"]
                 if Path(bound_data).resolve() != Path(folder).resolve():
@@ -72,6 +78,7 @@ def main():
                     download = pending.value
                     destination = Path(folder) / "verified-pack.zip"
                     download.save_as(destination)
+                    assert not (Path(folder) / "tools" / "ffmpeg.exe").exists()
                     with zipfile.ZipFile(destination) as pack:
                         assert pack.testzip() is None
                         assert "video.mp4" in pack.namelist()
