@@ -1,4 +1,19 @@
+<p align="right"><a href="./README.md"><img alt="Tiếng Việt" src="https://img.shields.io/badge/VN-Ti%E1%BA%BFng%20Vi%E1%BB%87t-138c78?style=for-the-badge"></a> <a href="./README.en.md"><img alt="English" src="https://img.shields.io/badge/EN-English-355d91?style=for-the-badge"></a></p>
+
 # Creator Auto Studio
+<p align="center"><strong>Windows studio for video rendering, AI skills and publishing workflows.</strong></p>
+<p align="center">[Open application / release](https://github.com/duongdvh/Creator-Auto-Studio/releases/latest) · [GitHub](https://github.com/duongdvh/Creator-Auto-Studio)</p>
+<p align="center"><img src="docs/images/creator-release.jpg" width="880" alt="Creator Auto Studio"></p>
+<p align="center"><sub>GitHub Releases image, not an app interface screenshot.</sub></p>
+
+| Highlight | Details |
+|---|---|
+| 01 | Offline FFmpeg |
+| 02 | AI skills and BYOK |
+| 03 | Windows EXE releases |
+
+---
+
 
 [Tiếng Việt](README.md) · **English**
 
